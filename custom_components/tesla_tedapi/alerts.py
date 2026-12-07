@@ -250,10 +250,10 @@ CALIBRATION_ENDS = ("recalibrated", "software_error", "cleared")
 # alerts), which ended the calibration and announced it again a minute later.
 HELD_ALERTS = ("BatteryCalibration", "CalibrationRequested")
 # A second reading without them counts only this long after the first: a
-# refresh sooner (after a setting change, a dispatch call) can be pypowerwall's
+# refresh sooner (after a setting change, a dispatch call) can be the client's
 # cached copy of the same reading, kept up to 5 s.
 HELD_FOR = timedelta(seconds=8)
-# The alert pypowerwall adds for the grid status (one of these, always).
+# The alert the client adds for the grid status (one of these, always).
 GRID_ALERTS = frozenset({
     "SystemConnectedToGrid", "SystemGridConnected", "SystemIslandedActive", "SystemIslandedReady",
     "SystemTransitionToGrid", "SystemTransitionToIsland", "SystemMicroGridFaulted", "SystemWaitForUser",

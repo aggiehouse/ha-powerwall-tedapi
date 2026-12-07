@@ -197,8 +197,7 @@ LIVE_READINGS = {
     "battery_level": "percentage_charged",
 }
 # The battery's energy in the live status (Wh), on the gateway's own scale:
-# pypowerwall's cloud and Fleet API modes read these as its nominal energy
-# remaining and full pack energy. Ours (kWh) -> Tesla's.
+# the nominal energy remaining and the full pack energy. Ours (kWh) -> Tesla's.
 LIVE_ENERGY = {"battery_remaining_kwh": "energy_left", "battery_full_kwh": "total_pack_energy"}
 
 
@@ -278,9 +277,9 @@ RUN_TIMEOUT = 60
 
 
 class OwnerBackup:
-    """pypowerwall-like settings client over the Owner API (aiopytedapi's
-    site client), with the token cache pypowerwall's cloud mode used. Called
-    from executor threads; the requests run on the event loop."""
+    """Settings client over the Owner API (aiopytedapi's site client), with
+    the token cache pypowerwall's cloud mode used. Called from executor
+    threads; the requests run on the event loop."""
 
     mode = "cloud"
 
@@ -350,7 +349,7 @@ class OwnerBackup:
     def _site_info(self, fresh: bool = False) -> dict[str, Any]:
         return self._run(self._site.get_site_info(force=fresh))
 
-    # -- reads (pypowerwall names) ---------------------------------------
+    # -- reads (the local client's names) --------------------------------
 
     def get_mode(self) -> str | None:
         return self._site_info().get("default_real_mode")
@@ -369,8 +368,8 @@ class OwnerBackup:
         components = self._site_info().get("components") or {}
         if not components:
             return None
-        # non_export_configured is not used (pypowerwall and aiopytedapi's
-        # own read report "never" for it): it stays true on sites that do
+        # non_export_configured is not used (aiopytedapi's own read reports
+        # "never" for it): it stays true on sites that do
         # export with "battery_ok"; the gateway and Tesla Fleet report the
         # rule itself.
         return components.get("customer_preferred_export_rule") or "battery_ok"

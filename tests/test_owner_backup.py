@@ -18,7 +18,8 @@ from custom_components.tesla_tedapi import client
 from custom_components.tesla_tedapi.cloud import CloudBackend, OwnerBackup
 from custom_components.tesla_tedapi.const import OWNER_RENEW_SECONDS
 
-from .conftest import DIN, REAL_LOAD_TOKEN, REAL_SITE_CLIENT, TARIFF
+from .conftest import DIN, REAL_LOAD_TOKEN, REAL_SITE_CLIENT, TARIFF, FakeHttp
+from .test_storm import ACCOUNT, V1R, _setup
 
 EMAIL = "owner@example.com"
 SITE = 42
@@ -234,3 +235,11 @@ async def test_never_waits_on_the_event_loop(hass: HomeAssistant) -> None:
 
     with pytest.raises(RuntimeError, match="worker thread"):
         client.wait_for(hass, call(), 1)
+
+
+async def test_unloading_the_entry_closes_its_connection(hass: HomeAssistant, fake_powerwall) -> None:
+    entry = await _setup(hass, {**V1R, **ACCOUNT})
+    assert entry.runtime_data.coordinator.backends[0].client is not None and FakeHttp.closed == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert FakeHttp.closed == 1

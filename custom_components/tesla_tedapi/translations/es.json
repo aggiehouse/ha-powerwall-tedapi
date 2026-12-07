@@ -251,7 +251,6 @@
       "missing_configuration": "Añade primero la app de desarrollador de Tesla en Ajustes → Credenciales de aplicación.",
       "oauth_implementation_unavailable": "La app de desarrollador de Tesla no está disponible. Revisa las credenciales de aplicación.",
       "fleet_not_registered": "Tesla rechazó la app de desarrollador (HTTP 412): su dominio no está registrado en Tesla para la región de tu cuenta. Regístralo como se describe en la [guía de configuración]({docs_url}) y vuelve a iniciar sesión.",
-      "pypowerwall_too_old": "Home Assistant tiene cargado pypowerwall {found}, pero esta integración necesita {required} o posterior. Otra integración personalizada que usa un pypowerwall más antiguo lo cargó primero (por ejemplo, ha-pypowerwall). Elimina esa integración (deshabilitarla no basta), reinicia Home Assistant y vuelve a empezar la configuración.",
       "new_key_cancelled": "No ha cambiado nada: la clave actual sigue funcionando.",
       "fleet_signin_cancelled": "No ha cambiado nada: los inicios de sesión de Tesla guardados aquí siguen como estaban."
     }
@@ -1024,9 +1023,6 @@
     },
     "history_already_imported": {
       "message": "{sensor} ya tiene historial de ese periodo: ya se importó."
-    },
-    "pypowerwall_too_old": {
-      "message": "Home Assistant tiene cargado pypowerwall {found}, pero esta integración necesita {required} o posterior. Otra integración personalizada cargó la versión más antigua: elimínala y reinicia Home Assistant."
     },
     "command_needs_v1r": {
       "message": "Esto necesita la conexión firmada (v1r) con el gateway."

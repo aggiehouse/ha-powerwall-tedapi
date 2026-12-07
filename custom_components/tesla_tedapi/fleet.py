@@ -310,7 +310,7 @@ def entry_api(hass: HomeAssistant, entry: ConfigEntry) -> FleetApi | None:
 
 
 class FleetBackup:
-    """pypowerwall-like settings client over the Fleet API. Called from
+    """Settings client over the Fleet API. Called from
     executor threads; the requests run on the event loop."""
 
     mode = "cloud"
@@ -319,7 +319,6 @@ class FleetBackup:
         self._hass = hass
         self._api = api
         self._site_id = site_id
-        self.client = self  # pypowerwall exposes .client; checked for None
         self._info: tuple[float, dict[str, Any]] | None = None
         self._scopes: set[str] | None = None
         self._scopes_read = False
@@ -355,7 +354,7 @@ class FleetBackup:
                 self._scopes_read = False  # asked again with the next read
         return info
 
-    # -- reads (pypowerwall names) ---------------------------------------
+    # -- reads (the local client's names) --------------------------------
 
     def get_mode(self) -> str | None:
         return self._site_info().get("default_real_mode")

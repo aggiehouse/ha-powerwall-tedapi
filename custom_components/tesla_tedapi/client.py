@@ -77,8 +77,7 @@ def local_kwargs(mode: str, host: str, gw_pwd: str, rsa_key_path: str, *,
     return kwargs
 
 
-# The calls the coordinator and the setup wizard make, by aiopytedapi's names
-# (which are pypowerwall's).
+# The calls the coordinator and the setup wizard make, by aiopytedapi's names.
 CALLS = frozenset({
     "power", "poll", "level", "grid_status", "vitals", "version", "din", "status", "system_status", "alerts",
     "get_time_remaining", "get_config", "get_mode", "get_reserve", "get_grid_charging", "get_grid_export",

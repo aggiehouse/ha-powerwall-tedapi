@@ -89,10 +89,6 @@ CONF_FULL_PASSWORD_LOGIN = "full_password_login"
 # sticker password (an owner or installer changed it). Empty: derived from the
 # sticker password (its last 5 characters, or all of it).
 CONF_CUSTOMER_PASSWORD = "customer_password"
-# The oldest pypowerwall this version works with: the same as the lower
-# bound in manifest.json (a test keeps them in step).
-MIN_PYPOWERWALL = (0, 26, 0)
-
 # Cloud backups: a Tesla account signed in here (Owner API), or a Fleet API
 # sign-in made here (Tesla Fleet with the user's own developer app, or
 # Teslemetry).
@@ -168,7 +164,8 @@ RSA_PUBLIC_KEY_FILE = "tedapi_rsa_public.der"
 RSA_KEY_FILE_FORMAT = "tedapi_rsa_private_{}.pem"
 RSA_PUBLIC_KEY_FILE_FORMAT = "tedapi_rsa_public_{}.der"
 KEY_NAME_LENGTH = 12
-# pypowerwall's cloud-mode token cache and site pin, in the entry's folder.
+# The Owner API token cache and site pin, in the entry's folder (the files
+# pypowerwall's cloud mode uses, kept so an update needs no new sign-in).
 AUTH_FILE = ".pypowerwall.auth"
 SITE_FILE = ".pypowerwall.site"
 
@@ -179,7 +176,7 @@ OPERATION_MODES = ("self_consumption", "backup", "autonomous")
 GRID_EXPORT_MODES = ("battery_ok", "pv_only", "never")
 # The gateway sometimes drops settings from its own config (seen hourly on
 # Powerwall 3 firmware 26.x while the Tesla cloud keeps them). Setting key ->
-# (site_info field, the value pypowerwall reports while the field is missing).
+# (site_info field, the value the client reports while the field is missing).
 DROPPABLE_SETTINGS = {
     "grid_export": ("customer_preferred_export_rule", "battery_ok"),
     "grid_charging": ("disallow_charge_from_grid_with_solar_installed", True),
@@ -206,8 +203,8 @@ CLOUD_RESERVE_CAP = 80
 # The Owner API access token (8 hours) is renewed when it has less than this
 # left at a cloud read, before Tesla answers HTTP 401 for it. More than
 # CLOUD_CHECK_SECONDS, so the hourly check renews it in time; a failed renewal
-# is tried again after OWNER_RENEW_RETRY_SECONDS (pypowerwall's own refresh on
-# 401 stays as the fallback).
+# is tried again after OWNER_RENEW_RETRY_SECONDS (the refresh on HTTP 401
+# stays as the fallback).
 OWNER_RENEW_SECONDS = 4500
 OWNER_RENEW_RETRY_SECONDS = 300
 # Storm Watch and other cloud-only values from the Owner API are read this

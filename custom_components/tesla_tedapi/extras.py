@@ -2,9 +2,10 @@
 status, the site's import and export limits, the battery calibration delay and
 the keys registered with the gateway.
 
-pypowerwall still does the polling, the settings and the dispatch. These
-features come from aiopytedapi, an async client on Home Assistant's own
-aiohttp session, so nothing here blocks the event loop.
+The polling, the settings and the dispatch go through aiopytedapi too, from
+the coordinator's worker threads (client.py). These features are awaited
+directly: an async client on Home Assistant's own aiohttp session, so
+nothing here blocks the event loop.
 
 Reads run every EXTRAS_SECONDS, apart from the main poll, and a failed read
 keeps the last values. Commands need the signed (v1r) connection.

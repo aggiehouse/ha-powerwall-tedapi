@@ -824,7 +824,7 @@ def _pack(d: dict[str, Any], serial: str) -> dict[str, Any]:
 
 
 def _pack_wear_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
-    """Powerwall 3 battery counters (pypowerwall 0.23+); not on every model."""
+    """Powerwall 3 battery counters; not on every model."""
     return [
         TedapiSensorEntityDescription(
             key=f"pack_{serial}_discharged",

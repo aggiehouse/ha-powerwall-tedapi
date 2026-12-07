@@ -39,7 +39,6 @@
     "aiopytedapi"
   ],
   "requirements": [
-    "pypowerwall>=0.26.0,<0.27",
     "aiopytedapi[cloud]>=0.3.0,<0.4"
   ],
   "version": "2.9.1"
