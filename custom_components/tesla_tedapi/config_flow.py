@@ -463,7 +463,7 @@ class TeslaLoginMixin:
     async def async_step_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if self._login is None:
-            self._login = await self.hass.async_add_executor_job(tesla_cloud.start_login)
+            self._login = tesla_cloud.start_login()
 
         if user_input is not None:
             pasted = user_input[CONF_CALLBACK]
@@ -474,7 +474,7 @@ class TeslaLoginMixin:
             code_sent = False
             try:
                 if tesla_cloud.is_refresh_token(pasted):
-                    self._token = await self.hass.async_add_executor_job(tesla_cloud.refresh_login, pasted)
+                    self._token = await tesla_cloud.refresh_login(pasted)
                 else:
                     try:
                         code = tesla_cloud.parse_callback(pasted, self._login.state)
@@ -483,28 +483,26 @@ class TeslaLoginMixin:
                         errors["base"] = "invalid_callback"
                         return self._login_form(errors)
                     code_sent = True
-                    self._token = await self.hass.async_add_executor_job(
-                        tesla_cloud.exchange_code, code, self._login.code_verifier)
+                    self._token = await tesla_cloud.exchange_code(code, self._login.code_verifier)
                 self._email = tesla_cloud.token_email(self._token) or "tesla"
-                self._sites = await self.hass.async_add_executor_job(
-                    tesla_cloud.energy_sites, self._token["access_token"])
+                self._sites = await tesla_cloud.energy_sites(self._token["access_token"])
             except tesla_cloud.TeslaRefused as err:
                 _LOGGER.warning("Tesla sign-in worked but the Owner API refused the token: %s", scrub(err))
                 errors["base"] = "owner_api_refused"
                 if code_sent:
-                    self._login = await self.hass.async_add_executor_job(tesla_cloud.start_login)
+                    self._login = tesla_cloud.start_login()
             except tesla_cloud.TeslaAuthError as err:
                 _LOGGER.debug("Tesla login failed: %s", err)
                 if code_sent:
                     errors["base"] = "invalid_auth"
-                    self._login = await self.hass.async_add_executor_job(tesla_cloud.start_login)
+                    self._login = tesla_cloud.start_login()
                 else:
                     errors["base"] = "invalid_token"
             except tesla_cloud.TeslaCloudError as err:
                 _LOGGER.warning("Tesla account error: %s", scrub(err))
                 errors["base"] = "cloud_error"
                 if code_sent:
-                    self._login = await self.hass.async_add_executor_job(tesla_cloud.start_login)
+                    self._login = tesla_cloud.start_login()
             else:
                 if not self._sites:
                     return self.async_abort(reason="no_sites")  # type: ignore[attr-defined]
@@ -907,16 +905,14 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
         if self._fleet_api is not None and self._fleet:
             return await fleet.async_register_key(self._fleet_api, self._fleet[CONF_FLEET_SITE_ID], self._public_der)
         assert self._site and self._token
-        return await self.hass.async_add_executor_job(
-            tesla_cloud.register_key, self._site.site_id, self._token["access_token"], self._public_der)
+        return await tesla_cloud.register_key(self._site.site_id, self._token["access_token"], self._public_der)
 
     async def _async_key_state(self) -> int | None:
         assert self._public_der
         if self._fleet_api is not None and self._fleet:
             return await fleet.async_key_state(self._fleet_api, self._fleet[CONF_FLEET_SITE_ID], self._public_der)
         assert self._site and self._token
-        return await self.hass.async_add_executor_job(
-            tesla_cloud.key_state, self._site.site_id, self._token["access_token"], self._public_der)
+        return await tesla_cloud.key_state(self._site.site_id, self._token["access_token"], self._public_der)
 
     async def async_step_register_key(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         try:

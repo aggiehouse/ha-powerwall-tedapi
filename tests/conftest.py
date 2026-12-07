@@ -16,6 +16,17 @@ import pytest
 
 DIN = "1707000-11-J--TG0123456789AB"
 
+
+def tesla_http(handler):
+    """Patch for tesla_cloud's calls to Tesla: its HTTP client answers from
+    handler(request) -> httpx.Response, without a network."""
+    import httpx
+
+    async def open_client(**kwargs):
+        return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+    return patch("aiopytedapi.cloud.open_client", open_client)
+
 # A Tesla tariff as get_tariff returns it (read format, "v1"): free 11-14,
 # peak 16-23, shoulder otherwise; 2c feed-in at peak.
 TARIFF = {

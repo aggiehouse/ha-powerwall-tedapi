@@ -20,6 +20,7 @@ import time
 from typing import Any
 
 import aiohttp
+from aiopytedapi.cloud import check_key_state
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -477,10 +478,8 @@ def key_state_from(resp: Any, public_der: bytes) -> int | None:
     found = _find_client(resp, base64.b64encode(public_der).decode())
     if found is not None:
         return found
-    from pypowerwall.v1r_register import _check_key_state  # noqa: PLC0415
-
     # An add response may name the new client without its key.
-    return _check_key_state(resp, pubkey_der=public_der) if isinstance(resp, dict) else None
+    return check_key_state(resp, public_der) if isinstance(resp, dict) else None
 
 
 async def async_register_key(api: FleetApi, site_id: int, public_der: bytes) -> int | None:

@@ -6,11 +6,13 @@ import logging
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
+import httpx
 import pytest
 
 from custom_components.tesla_tedapi import tesla_cloud
 from custom_components.tesla_tedapi.privacy import scrub
 
+from .conftest import tesla_http
 from .test_followers import BLOCKS, FOLLOWER, _poll
 from .test_storm import V1R, _setup
 
@@ -34,16 +36,16 @@ def test_scrub(text, expected) -> None:
     assert scrub(OSError(text)) == expected
 
 
-def test_owner_api_error_keeps_only_status_and_tesla_error() -> None:
+async def test_owner_api_error_keeps_only_status_and_tesla_error() -> None:
     body = {"response": None, "error": "device offline", "site_name": "Home",
             "energy_site_id": 1234567890123, "error_description": ""}
-    with patch("pypowerwall.v1r_register.api_call", return_value=(408, body)), \
+    with tesla_http(lambda request: httpx.Response(408, json=body)), \
             pytest.raises(tesla_cloud.TeslaCloudError) as err:
-        tesla_cloud.energy_sites("token")
+        await tesla_cloud.energy_sites("token")
     assert str(err.value) == "Owner API HTTP 408: device offline"
-    with patch("pypowerwall.v1r_register.api_call", return_value=(500, "<html>oops</html>")), \
+    with tesla_http(lambda request: httpx.Response(500, text="<html>oops</html>")), \
             pytest.raises(tesla_cloud.TeslaCloudError) as err:
-        tesla_cloud.energy_sites("token")
+        await tesla_cloud.energy_sites("token")
     assert str(err.value) == "Owner API HTTP 500"
 
 
