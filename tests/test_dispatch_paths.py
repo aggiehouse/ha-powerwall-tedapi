@@ -266,29 +266,29 @@ async def test_refresh_keeps_a_session(hass: HomeAssistant, fake_powerwall) -> N
 
 
 async def test_one_warning_per_session(hass: HomeAssistant, fake_powerwall, caplog) -> None:
-    """The session start carries the warranty warning; pypowerwall's warning
+    """The session start carries the warranty warning; the library's warning
     for each accepted command (every renewal) is dropped."""
     import logging  # noqa: PLC0415
 
     from custom_components.tesla_tedapi.dispatch import (  # noqa: PLC0415
-        PYPOWERWALL_DISPATCH_LOGGER,
+        LIBRARY_DISPATCH_LOGGER,
         RepeatDispatchFilter,
         quiet_dispatch_repeats,
     )
 
     await _setup(hass, V1R)
     quiet_dispatch_repeats()  # twice: still one filter
-    pp_logger = logging.getLogger(PYPOWERWALL_DISPATCH_LOGGER)
+    pp_logger = logging.getLogger(LIBRARY_DISPATCH_LOGGER)
     assert sum(isinstance(f, RepeatDispatchFilter) for f in pp_logger.filters) == 1
 
     with caplog.at_level(logging.WARNING):
         await _dispatch(hass)
-        pp_logger.warning("Battery dispatch accepted: %s %g W for %d s. use at your own risk.", "discharge", 1000, 300)
-        pp_logger.warning("Something else from pypowerwall")
+        pp_logger.warning("Battery dispatch accepted: %s %g W for %d s. A dispatch ...", "discharge", 1000, 300)
+        pp_logger.warning("Something else from the library")
     texts = [r.getMessage() for r in caplog.records]
     assert sum("may affect the Powerwall warranty" in t for t in texts) == 1
     assert not any(t.startswith("Battery dispatch accepted") for t in texts)
-    assert "Something else from pypowerwall" in texts
+    assert "Something else from the library" in texts
 
 
 async def test_charge_with_grid_charging_off_warns(hass: HomeAssistant, fake_powerwall, caplog) -> None:

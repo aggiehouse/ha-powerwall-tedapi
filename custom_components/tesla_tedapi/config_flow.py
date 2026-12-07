@@ -21,6 +21,8 @@ import logging
 import os
 from typing import TYPE_CHECKING, Any
 
+from aiopytedapi import KeyNotAuthorizedError
+from aiopytedapi.scan import scan
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     ConfigEntry,
@@ -197,29 +199,24 @@ class PasswordRequired(Exception):
     """Signed (v1r) access needs the gateway password."""
 
 
-def _probe(mode: str, host: str, gw_pwd: str, rsa_key_path: str, timezone: str, *,
+def _probe(hass: HomeAssistant, mode: str, host: str, gw_pwd: str, rsa_key_path: str, *,
            full_login: bool = False, customer_pwd: str = "") -> str:
     """Connect like the integration does and return the gateway DIN."""
-    import pypowerwall  # noqa: PLC0415
-
-    client.ensure_supported()
     if not gw_pwd:
-        # pypowerwall logs in to the gateway with the password's last 5
-        # characters before using the key; without it v1r cannot start.
+        # The signed connection logs in to the gateway with the password's
+        # last 5 characters before using the key; without it v1r cannot start.
         raise PasswordRequired
     if mode == MODE_V1R and not os.path.isfile(rsa_key_path):
         raise InvalidRsaKey(rsa_key_path)
     # The same arguments as polling uses, without the Wi-Fi fallback: this
     # check is about the gateway address itself.
-    kwargs = client.local_kwargs(mode, host, gw_pwd, rsa_key_path, timezone, full_login=full_login,
+    kwargs = client.local_kwargs(mode, host, gw_pwd, rsa_key_path, full_login=full_login,
                                  fallback=False, customer_pwd=customer_pwd)
     try:
-        pw = pypowerwall.Powerwall(**kwargs)
-        if mode == MODE_V1R and getattr(pw, "tedapi_mode", None) != "v1r":
-            raise KeyNotAccepted
-        din = pw.din()
-    except KeyNotAccepted:
-        raise
+        # The DIN comes from the gateway's config, read with the key.
+        din = client.LocalPowerwall(hass, **kwargs).din()
+    except KeyNotAuthorizedError as err:
+        raise KeyNotAccepted from err
     except Exception as err:  # noqa: BLE001
         _raise_if_refused(mode, host)
         raise CannotConnect(str(err)) from err
@@ -315,10 +312,9 @@ def _login_mode(host: str, gw_pwd: str) -> bool:
         return full
 
 
-def _scan() -> list[dict[str, str]]:
-    from pypowerwall.scan import scan  # noqa: PLC0415
-
-    return scan(json_output=True, timeout=1.0)
+async def _scan(hass: HomeAssistant) -> list[dict[str, str]]:
+    """The gateways on Home Assistant's own network (its /24)."""
+    return [found.to_dict() for found in await scan(async_get_clientsession(hass), timeout=1.0)]
 
 
 def _store_key(hass: HomeAssistant, file_id: str, folder: str) -> str:
@@ -602,18 +598,7 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
     # Find the gateway
     # ------------------------------------------------------------------
 
-    def _abort_client_too_old(self, err: client.ClientTooOld) -> ConfigFlowResult:
-        _LOGGER.error("Setup stopped: %s. Another integration loaded it; remove that one and restart "
-                      "Home Assistant", scrub(err))
-        return self.async_abort(reason="pypowerwall_too_old", description_placeholders={
-            "found": err.found, "required": client.required()})
-
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        try:
-            # Before the password and the key: nothing would work after them.
-            await self.hass.async_add_executor_job(client.ensure_supported)
-        except client.ClientTooOld as err:
-            return self._abort_client_too_old(err)
         return self.async_show_menu(step_id="user", menu_options=["gateway", "scan"])
 
     async def async_step_scan(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -622,7 +607,7 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
                 self._data[CONF_HOST] = user_input[CONF_FOUND]
             return await self.async_step_gateway()
         try:
-            self._found = await self.hass.async_add_executor_job(_scan)
+            self._found = await _scan(self.hass)
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Network scan failed: %s", err)
             self._found = []
@@ -993,12 +978,10 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
         data = self._data
         try:
             din = await self.hass.async_add_executor_job(partial(
-                _probe, self._mode, data[CONF_HOST], data.get(CONF_GW_PWD, ""),
-                data.get(CONF_RSA_KEY_PATH, ""), str(self.hass.config.time_zone),
+                _probe, self.hass, self._mode, data[CONF_HOST], data.get(CONF_GW_PWD, ""),
+                data.get(CONF_RSA_KEY_PATH, ""),
                 full_login=bool(data.get(CONF_FULL_PASSWORD_LOGIN)),
                 customer_pwd=data.get(CONF_CUSTOMER_PASSWORD, "")))
-        except client.ClientTooOld as err:
-            return self._abort_client_too_old(err)
         except (CannotConnect, KeyNotAccepted, InvalidRsaKey, PasswordRequired) as err:
             _LOGGER.debug("Connection check failed: %r", err)
             if self.source == SOURCE_REAUTH:
@@ -1273,10 +1256,8 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
             full = False if customer_pwd else await self.hass.async_add_executor_job(_login_mode, host, gw_pwd)
             try:
                 din = await self.hass.async_add_executor_job(partial(
-                    _probe, mode, host, gw_pwd, key_path, str(self.hass.config.time_zone), full_login=full,
+                    _probe, self.hass, mode, host, gw_pwd, key_path, full_login=full,
                     customer_pwd=customer_pwd))
-            except client.ClientTooOld as err:
-                return self._abort_client_too_old(err)
             except (CannotConnect, KeyNotAccepted, InvalidRsaKey, PasswordRequired) as err:
                 errors = _gateway_errors(err)
                 if isinstance(err, InvalidRsaKey):

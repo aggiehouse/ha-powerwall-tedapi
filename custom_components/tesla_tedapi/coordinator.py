@@ -12,11 +12,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
 import os
-import threading
 import time
 from typing import TYPE_CHECKING, Any
 
-from aiopytedapi import NotSupportedError, SiteLimits, TedapiError
+from aiopytedapi import GatewayAuthError, KeyNotAuthorizedError, NotSupportedError, SiteLimits, TedapiError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -39,7 +38,7 @@ from .alerts import (
     summary,
 )
 from .battery_net import NetBatteryEnergy
-from .client import local_kwargs
+from .client import LocalPowerwall, local_kwargs
 from .cloud import CloudBackend, OwnerBackup, live_grid_status, live_readings, live_time, wall_connectors
 from .const import (
     APP_HIDDEN_PCT,
@@ -147,6 +146,9 @@ def _same(key: str, a: Any, b: Any) -> bool:
     return str(a) == str(b)
 
 CONTROL_KEYS = ("operation_mode", "reserve", "grid_charging", "grid_export")
+# What a fast poll reads (TedapiCoordinator._fetch_live).
+LIVE_KEYS = ("solar_power", "battery_power", "grid_power", "home_power", "battery_soe", "battery_level",
+             "grid_status")
 
 # Lifetime meter counters (Wh) from /api/meters/aggregates: key -> (section, field).
 ENERGY_COUNTERS: dict[str, tuple[str, str]] = {
@@ -196,7 +198,7 @@ def _leader_first(names: list[str], din: str | None) -> list[str]:
     is in the gateway's DIN), the others in the order given.
 
     A follower Powerwall 3 comes and goes from the readings (it is read over
-    the Powerwall's Wi-Fi, which pypowerwall backs off from after a failure).
+    the Powerwall's Wi-Fi, which the client backs off from after a failure).
     With the leader first, the unnumbered entities (Fan A, solar input A, grid
     voltage) always belong to the same Powerwall."""
     serial = str(din or "").split("--")[-1]
@@ -244,7 +246,7 @@ def _instant_power(aggregates: dict, section: str) -> float | None:
     """One power reading (W) from the gateway's meters, or None when they
     didn't report it.
 
-    pypowerwall's power() starts every reading at 0.0 and keeps that when the
+    The client's power() starts every reading at 0.0 and keeps that when the
     meters payload is missing or incomplete, so a failed read looks like a
     real 0 W. Reading the one meters payload directly also means the power
     and the energy counters always come from the same read."""
@@ -346,22 +348,12 @@ def unit_serials(vitals: dict, din: str | None = None) -> dict[str, str]:
     return serials
 
 
-def _client_mismatch(err: Exception) -> bool:
-    """Whether the client refused its own arguments: a pypowerwall that
-    doesn't match this integration, not a gateway that refuses or doesn't
-    answer."""
-    return isinstance(err, TypeError) and "unexpected keyword argument" in str(err)
-
-
 def _key_refused(pw: Any) -> bool | None:
-    """Whether pypowerwall's signed (v1r) client saw the gateway refuse its
-    key: unknown, or registered but not yet confirmed. None without a client.
-    A stalled gateway (pypowerwall 0.24+ returns None after about a minute)
-    isn't a refused key and mustn't ask for new access."""
-    transport = getattr(getattr(getattr(pw, "client", None), "tedapi", None), "v1r_transport", None)
-    if transport is None:
-        return None
-    return bool(getattr(transport, "key_unknown", False) or getattr(transport, "pending_verification", False))
+    """Whether the gateway refused the signed client's key in a call:
+    unknown, or registered but not yet confirmed. None without a client.
+    A gateway that doesn't answer isn't a refused key and mustn't ask for
+    new access."""
+    return None if pw is None else bool(getattr(pw, "key_refused", False))
 
 
 # The settings the gateway last reported, kept for the Connection path sensor.
@@ -374,9 +366,9 @@ class WrongGateway(Exception):
 
 
 def _lan_failed(pw: Any) -> bool:
-    """Whether pypowerwall's signed client has failed over to the Wi-Fi
-    fallback address (the home-network address stopped answering)."""
-    return bool(getattr(getattr(getattr(pw, "client", None), "tedapi", None), "lan_failed", False))
+    """Whether the signed client has failed over to the Wi-Fi fallback
+    address (the home-network address stopped answering)."""
+    return bool(getattr(pw, "lan_failed", False))
 
 
 def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
@@ -409,7 +401,7 @@ def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
-            # Wear (Powerwall 3, pypowerwall 0.23+): already in kWh.
+            # Wear (Powerwall 3): already in kWh.
             "discharged_kwh": round(float(d["BMS_kwhDischargeTotal"]), 1)
             if isinstance(d.get("BMS_kwhDischargeTotal"), (int, float)) else None,
             "bms_cycles": count(d.get("BMS_LOG_numFullBattCycles")),
@@ -477,7 +469,7 @@ def _missing_powerwalls(config: dict | None, vitals: dict) -> list[str] | None:
     Powerwall 3 at all (the vitals read failed: that says nothing about the
     followers).
 
-    On the signed (v1r) connection pypowerwall can't reach follower Powerwall
+    On the signed (v1r) connection the client can't reach follower Powerwall
     3s through the leader; it reads them over the Wi-Fi fallback only."""
     if not isinstance(config, dict):
         return None
@@ -563,27 +555,6 @@ class TedapiRuntimeData:
 type TedapiConfigEntry = ConfigEntry[TedapiRuntimeData]
 
 
-class _PypowerwallErrors(logging.Handler):
-    """Collects the error messages pypowerwall logs in this thread while the
-    block runs (it logs a gateway's refusal instead of raising it)."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.ERROR)
-        self.messages: list[str] = []
-        self._thread = threading.get_ident()
-
-    def emit(self, record: logging.LogRecord) -> None:
-        if record.thread == self._thread:
-            self.messages.append(record.getMessage())
-
-    def __enter__(self) -> _PypowerwallErrors:
-        logging.getLogger("pypowerwall").addHandler(self)
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        logging.getLogger("pypowerwall").removeHandler(self)
-
-
 class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Polls the gateway; the Tesla cloud backs up settings when local fails."""
 
@@ -631,6 +602,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.control_enabled: bool = self._conn_mode == MODE_V1R or self.cloud_enabled
 
         self._pw = None
+        # The last live readings read, for _fetch_live_or_hold.
+        self._last_live: dict[str, Any] | None = None
         # Last good lifetime counters: a missing, zero or lower reading keeps the
         # previous value so total_increasing statistics never see a fake reset.
         # A much lower reading that persists (ENERGY_RESET_POLLS) is a real
@@ -707,7 +680,6 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Consecutive polls where the gateway refused the password or the key.
         self._password_refused = 0
         self._key_refused = 0
-        self._client_error_logged = False
         self._reauth_started = False
         # The gateway at the address is another Powerwall (repair up).
         self._wrong_gateway = False
@@ -850,34 +822,24 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # Clients (executor)
     # ------------------------------------------------------------------
 
-    def _init_powerwall(self):
-        import pypowerwall  # noqa: PLC0415
+    def _cache_seconds(self) -> int:
+        """The client's own cache: shorter than a fast poll, so each one
+        reads the gateway."""
+        return min(5, max(1, int(self._scan_interval(self.config_entry).total_seconds()) - 1))
 
-        kwargs = local_kwargs(
-            self._conn_mode, self._host, self._gw_pwd, self._rsa_key_path, str(self.hass.config.time_zone),
+    def _init_powerwall(self):
+        pw = LocalPowerwall(self.hass, **local_kwargs(
+            self._conn_mode, self._host, self._gw_pwd, self._rsa_key_path,
             full_login=self._full_login, wifi_host=self._wifi_host, customer_pwd=self._customer_pwd,
-            # pypowerwall's own cache: shorter than a fast poll, so each one
-            # reads the gateway.
-            cache_seconds=min(5, max(1, int(self._scan_interval(self.config_entry).total_seconds()) - 1)))
-        pw = pypowerwall.Powerwall(**kwargs)
-        if pw.mode != "local":
-            raise RuntimeError(f"pypowerwall picked {pw.mode} mode, not local")
-        _LOGGER.debug("pypowerwall %s connected to %s [%s, tedapi_mode=%s]",
-                      getattr(pypowerwall, "version", "?"), self._host, self._conn_mode,
-                      getattr(pw, "tedapi_mode", None))
+            cache_seconds=self._cache_seconds()))
+        _LOGGER.debug("Local client for %s [%s, tedapi_mode=%s]", self._host, self._conn_mode, pw.tedapi_mode)
         return pw
 
     def _init_readonly(self):
         """A Wi-Fi password client for the Powerwall's own Wi-Fi: readings
         while the gateway refuses the key. It can't change settings."""
-        import pypowerwall  # noqa: PLC0415
-
-        pw = pypowerwall.Powerwall(**local_kwargs(
-            MODE_WIFI, self.follower_host, self._gw_pwd, "", str(self.hass.config.time_zone),
-            cache_seconds=min(5, max(1, int(self._scan_interval(self.config_entry).total_seconds()) - 1))))
-        if pw.mode != "local":
-            raise RuntimeError(f"pypowerwall picked {pw.mode} mode, not local")
-        return pw
+        return LocalPowerwall(self.hass, **local_kwargs(
+            MODE_WIFI, self.follower_host, self._gw_pwd, "", cache_seconds=self._cache_seconds()))
 
     def _init_cloud(self):
         return OwnerBackup(self.hass, self._owners_authpath, self._owners_email, self._site_id or None).connect()
@@ -901,10 +863,32 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """A full read, or between two of them (fast polling) only the live
         readings laid over the last full read."""
         if not self._full_due():
-            return {**(self._full or {}), **self._fetch_live(self._pw), "full_read": False}
+            return {**(self._full or {}), **self._fetch_live_or_hold(self._pw), "full_read": False}
         data = self._fetch_full()
         self._full, self._full_at = dict(data), time.monotonic()
+        self._last_live = {key: data.get(key) for key in LIVE_KEYS}
         return data
+
+    def _fetch_live_or_hold(self, pw) -> dict[str, Any]:
+        """The live readings, or the last ones ("held") for a single fast
+        poll the gateway doesn't answer or answers without readings, as it
+        does for a moment after a settings change now and then. The next
+        miss fails the poll. A refused key or password is never held."""
+        try:
+            live = self._fetch_live(pw)
+            if live["battery_soe"] is None and live["grid_status"] is None:
+                raise TedapiError("the gateway's answer had no readings")
+        except (KeyNotAuthorizedError, GatewayAuthError):
+            raise
+        except (TedapiError, TimeoutError) as err:
+            if self._last_live is None or self._last_live.get("held"):
+                raise
+            _LOGGER.debug("The gateway didn't answer a fast read (%s): keeping the last readings for one poll",
+                          scrub(err))
+            self._last_live = {**self._last_live, "held": True}
+            return {**self._last_live, "lan_failed": _lan_failed(pw)}
+        self._last_live = live
+        return {**live, "held": False}
 
     def _fetch_live(self, pw) -> dict[str, Any]:
         """Power, battery level and grid status only (fast polling)."""
@@ -963,8 +947,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception:  # noqa: BLE001
             pass
         if not din:
-            # A stale gateway session makes every call return empty data while
-            # pypowerwall keeps the cached login. An empty DIN is the tell:
+            # A gateway that answers without its DIN isn't answering properly:
             # raise so a fresh client (new login) is built on the next poll.
             raise RuntimeError("no DIN from the gateway, reconnecting")
         if not self._same_gateway(din):
@@ -993,6 +976,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "unit_serials": unit_serials(vitals, din),
             "phases": phases_mod.extract(vitals),
             "full_read": True,
+            "held": False,
             "tedapi_mode": getattr(pw, "tedapi_mode", None),
             "lan_failed": _lan_failed(pw),
             "backup_event": self._read_backup_event(pw),
@@ -1097,15 +1081,15 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         pw = self._pw
         if pw is None:
             raise HomeAssistantError("not connected to the gateway")
-        return pw.client.tedapi.get_config() or {}
+        return pw.get_config() or {}
 
     @staticmethod
     def _read_site_info(pw) -> dict[str, Any] | None:
         """The gateway's own config ("site_info"), or None if it can't be read.
-        No config at all (pypowerwall 0.24+ returns None while the gateway is
-        stalled) is "can't be read", not "every setting dropped"."""
+        No config at all (the gateway is stalled) is "can't be read", not
+        "every setting dropped"."""
         try:
-            config = pw.client.tedapi.get_config()
+            config = pw.get_config()
         except Exception:  # noqa: BLE001
             return None
         site_info = config.get("site_info") if isinstance(config, dict) else None
@@ -1119,7 +1103,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _check_setting(self, pw, control: dict[str, Any], key: str, site_info: dict) -> bool:
         """True while a setting that was set is missing from the gateway's config.
 
-        A missing field normally means Tesla's default, which pypowerwall
+        A missing field normally means Tesla's default, which the client
         reports ("battery_ok" export, grid charging allowed). But the Powerwall
         also drops a field that was set, now and then, while the Tesla cloud
         keeps it. Then the entity shows the value that was set and, over a
@@ -1263,16 +1247,14 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception:  # noqa: BLE001
             pass
 
-        # pypowerwall lists the alerts in vitals plus one for the grid status,
-        # and leaves out what it couldn't read: on 12-02 a gateway timing out
-        # gave an empty list, then only SystemConnectedToGrid, for 7 minutes,
-        # and every alert started again. So no list (no data) unless this
-        # reading has vitals and the grid status, and the vitals' own alerts
-        # are always in it. pypowerwall reads the grid status again for its
-        # alert: a list without one means that read failed. A connection
-        # without TEDAPI has no vitals on current firmware.
+        # The client lists the alerts in vitals plus one for the grid status.
+        # On 12-02 a gateway timing out gave an empty list, then only
+        # SystemConnectedToGrid, for 7 minutes, and every alert started
+        # again. So no list (no data) unless this reading has vitals and the
+        # grid status, and the vitals' own alerts are always in it. A list
+        # without a grid alert means the grid status wasn't read for it.
         alerts: list[str] | None = None
-        if (vitals or getattr(pw, "tedapi_mode", None) == "off") and grid_status is not None:
+        if vitals and grid_status is not None:
             listed: set[str] = set()
             try:
                 listed = set(pw.alerts() or [])
@@ -1291,7 +1273,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= minimum
 
         # The energy above the app's 0 %: the bottom APP_HIDDEN_PCT can't be
-        # used, even in an outage. pypowerwall's backup time divides all of
+        # used, even in an outage. The client's backup time divides all of
         # the remaining energy by the load, so it's scaled to this part.
         usable_wh = None
         if num(full_wh) and full_wh > 0 and num(remaining_wh):
@@ -1303,7 +1285,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         config = None
         try:
-            config = pw.client.tedapi.get_config()
+            config = pw.get_config()
         except Exception:  # noqa: BLE001
             pass
 
@@ -1326,7 +1308,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _gateway_alerts_gone(self, vitals: dict) -> bool:
         """A reading where the gateway lists none of its own alerts, right
         after one where it listed some: no alert data, until a second one
-        HELD_FOR later says the same (sooner, it can be pypowerwall's cached
+        HELD_FOR later says the same (sooner, it can be the client's cached
         copy). On 12-05 a reading 5 s after a settings write came with part of
         the gateway's data missing, its alerts among it: both cleared and
         started again 13 s later."""
@@ -1350,8 +1332,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @staticmethod
     def _write_ok(result: Any) -> bool:
-        """pypowerwall returns None/False on failure; some local paths return
-        {"error": ...} instead."""
+        """A write that was accepted. A local write that fails raises; a
+        cloud backup may answer None, False or {"error": ...} instead."""
         return bool(result) and not (isinstance(result, dict) and "error" in result)
 
     def _write(self, what: str, write, local: bool = True) -> str | None:
@@ -1438,7 +1420,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if pw is None or getattr(pw, "tedapi_mode", None) != "v1r":
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="curtailment_needs_v1r")
         try:
-            ok = bool(pw.client.tedapi._write_config({f"site_info.{SOLAR_CURTAILMENT_KEY}": bool(enabled)}))  # noqa: SLF001
+            ok = bool(pw.write_config({f"site_info.{SOLAR_CURTAILMENT_KEY}": bool(enabled)}))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Solar curtailment write error: %s", scrub(err))
             ok = False
@@ -1634,8 +1616,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @staticmethod
     def _command_error(what: str, err: Exception) -> None:
-        """A local command failed inside pypowerwall (no answer, a dropped
-        connection, a client that doesn't know the command). Logged here; the
+        """A local command failed (no answer, a dropped connection, a
+        gateway that refuses or doesn't know the command). Logged here; the
         caller reports it like a refusal (None), so everything that sends
         commands sees a HomeAssistantError and nothing else."""
         _LOGGER.warning("%s: the command failed before the Powerwall answered (%s: %s)",
@@ -1707,26 +1689,20 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         pw = self._pw
         if pw is None or getattr(pw, "tedapi_mode", None) != "v1r":
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_needs_v1r")
-        with _PypowerwallErrors() as gateway_errors:
-            try:
-                result = pw.dispatch_battery_power(power_watts, duration_seconds)
-            except ValueError as err:
-                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_invalid",
-                                         translation_placeholders={"error": str(err)}) from err
-            except Exception as err:  # noqa: BLE001
-                # Anything else pypowerwall raises (the gateway dropped the
-                # connection, say): a refusal like any other, so a session's
-                # renewals count it and callers get one kind of error.
-                self._command_error("Battery dispatch", err)
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="dispatch_refused_reason",
-                    translation_placeholders={"reason": f"{type(err).__name__}: {err}"}) from err
+        try:
+            result = pw.dispatch_battery_power(power_watts, duration_seconds)
+        except ValueError as err:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_invalid",
+                                     translation_placeholders={"error": str(err)}) from err
+        except Exception as err:  # noqa: BLE001
+            # The gateway refused it, or didn't answer (it dropped the
+            # connection, say): one kind of error for callers, with the
+            # reason, and a session's renewals count it.
+            self._command_error("Battery dispatch", err)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="dispatch_refused_reason",
+                translation_placeholders={"reason": f"{type(err).__name__}: {err}"}) from err
         if not result:
-            # pypowerwall only logs why: show the gateway's reason too.
-            reasons = [m for m in gateway_errors.messages if m.startswith("Battery dispatch")]
-            if reasons:
-                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_refused_reason",
-                                         translation_placeholders={"reason": reasons[-1]})
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_refused")
         return result
 
@@ -1912,10 +1888,6 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     # Not this Powerwall: its answers say nothing about our
                     # password or key, and nothing is read from it.
                     self._sync_wrong_gateway(True)
-                elif _client_mismatch(err):
-                    # Not an answer from the gateway: don't count it as a
-                    # refused password or key (that would ask for new access).
-                    self._note_client_error(err)
                 else:
                     await self._async_note_local_failure(key_refused)
                 readonly = (await self.hass.async_add_executor_job(self._fetch_readonly)
@@ -1937,8 +1909,10 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         _LOGGER.warning("%s: the gateway can't be reached (%s); readings are unavailable "
                                         "and settings use the cloud backup", self._log_name, scrub(err))
             else:
+                held = bool(data.get("held"))
                 self.read_times.read(time.monotonic(), "full" if data.get("full_read", True) else "fast",
-                                     time.monotonic() - started, ok=True, path=self._connection_path(data))
+                                     time.monotonic() - started, ok=not held,
+                                     path=None if held else self._connection_path(data))
                 self._sync_wrong_gateway(False)
                 self._password_refused = self._key_refused = 0
                 self._key_refused_now = False
@@ -1970,7 +1944,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if data.get("firmware_version"):
             self.firmware_version = data["firmware_version"]
         if data.get("local_ok"):
-            if data.get("battery_level") is not None:
+            if data.get("battery_level") is not None and not data.get("held"):
                 self.battery_level_at = dt_util.utcnow()
             self.model = detect_model(self.din, data.get("packs"))
             if data.get("full_read", True):  # it counts polls: full reads only
@@ -2418,21 +2392,11 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # Password / key problems -> reauth; cloud sign-in -> repair
     # ------------------------------------------------------------------
 
-    def _note_client_error(self, err: Exception) -> None:
-        """A failure in the client code itself, such as another integration's
-        older pypowerwall taking over after this entry was set up. Logged once."""
-        if not self._client_error_logged:
-            self._client_error_logged = True
-            _LOGGER.error(
-                "The Powerwall client failed before reaching the gateway (%s: %s). If another integration "
-                "installs a different pypowerwall, remove it and restart Home Assistant",
-                type(err).__name__, scrub(err))
-
     def _classify_failure(self, key_refused: bool | None = None) -> str:
         """Why the signed connection failed: password, key, network, or a
         gateway that answers the login but not the reads (stalled, busy).
-        key_refused: whether pypowerwall saw the gateway refuse the key; None
-        when there was no client to ask (it couldn't connect at all)."""
+        key_refused: whether the client saw the gateway refuse the key; None
+        when there was no client to ask (it couldn't be made)."""
         if not self._gw_pwd:
             return "password"
         try:

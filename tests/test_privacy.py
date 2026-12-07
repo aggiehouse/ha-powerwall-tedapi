@@ -95,19 +95,19 @@ async def test_poll_failure_masks_the_address(hass: HomeAssistant, fake_powerwal
 
 
 def test_library_logs_masked(caplog) -> None:
-    """pypowerwall logs its errors itself, with the gateway's address in them;
-    a filter masks them, also for a module that logs through its own logger
-    created later (the signed client is imported only when it connects)."""
+    """A library that logs an error itself may put the gateway's address in
+    it; a filter masks them, also for a module that logs through its own
+    logger created later."""
     from custom_components.tesla_tedapi import privacy  # noqa: PLC0415
 
     privacy.mask_library_logs()
     privacy.mask_library_logs()  # again: one filter per logger
-    for name in ("pypowerwall", "pypowerwall.tedapi.tedapi_v1r", "pypowerwall.tedapi", "aiopytedapi.transport"):
+    for name in ("aiopytedapi", "aiopytedapi.transport", "aiopytedapi.cloud", "aiopytedapi.cloud.owner_api"):
         assert logging.getLogger(name).filters.count(privacy._FILTER) == 1
-    v1r = logging.getLogger("pypowerwall.tedapi.tedapi_v1r")
-    with caplog.at_level(logging.ERROR, logger="pypowerwall"):
+    v1r = logging.getLogger("aiopytedapi.transport")
+    with caplog.at_level(logging.ERROR, logger="aiopytedapi"):
         v1r.error("v1r POST error: %s", "HTTPSConnectionPool(host='192.168.1.50', port=443): Read timed out")
-        logging.getLogger("pypowerwall").error("Failed to get /api/system_status/grid_status")
+        logging.getLogger("aiopytedapi").error("Failed to get /api/system_status/grid_status")
         try:
             raise ConnectionError("gateway 192.168.1.50 for 1707000-11-J--TG0123456789AB")
         except ConnectionError:

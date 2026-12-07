@@ -159,14 +159,14 @@ async def test_single_powerwall_never_raises_it(hass: HomeAssistant, fake_powerw
 
 
 async def test_signed_on_the_hotspot_reads_followers_over_it(hass: HomeAssistant, fake_powerwall) -> None:
-    """The signed connection uses the Powerwall's own Wi-Fi: pypowerwall gets
+    """The signed connection uses the Powerwall's own Wi-Fi: the client gets
     that address as wifi_host too (it reads followers through it only), with
     no failover, and the repair doesn't ask for a fallback address."""
     FakePowerwall.battery_blocks = BLOCKS
     entry = await _setup(hass, {**V1R, "host": "192.168.91.1"})
     kwargs = local(fake_powerwall).kwargs
     assert kwargs["wifi_host"] == "192.168.91.1"
-    assert kwargs["failover"] is False and "wifi_v1r_fallback" not in kwargs
+    assert "wifi_v1r_fallback" not in kwargs
     await _poll(hass, entry, FOLLOWER_MISSING_POLLS)
     issue = _issue(hass, entry)
     assert issue.translation_key == "powerwall_follower_hotspot"

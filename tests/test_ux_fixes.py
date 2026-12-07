@@ -456,18 +456,6 @@ async def test_gateway_alerts_survive_a_reading_without_the_gateways_own(
     assert coordinator.alerts.since["PCH_a054"] == since["PCH_a054"]
 
 
-async def test_alerts_without_vitals_on_a_connection_without_tedapi(hass: HomeAssistant, fake_powerwall) -> None:
-    """pypowerwall's plain local mode has no vitals on current firmware: its
-    alert list (from /api/solar_powerwall and the grid status) is used."""
-    entry = await _setup(hass, V1R)
-    coordinator = entry.runtime_data.coordinator
-    local(fake_powerwall).tedapi_mode = "off"
-    fake_powerwall.alert_list = ["SystemConnectedToGrid", "PVInverterComms"]
-    with patch.object(FakePowerwall, "vitals", lambda self: {}):
-        await _refresh(hass, entry)
-    assert [(c.kind, c.name) for c in coordinator.alert_changes] == [("raised", "PVInverterComms")]
-
-
 async def test_vitals_alerts_kept_when_the_alert_read_misses_them(hass: HomeAssistant, fake_powerwall) -> None:
     """pypowerwall reads vitals again for its alerts; when that read fails,
     the alerts in this reading's vitals are still listed."""

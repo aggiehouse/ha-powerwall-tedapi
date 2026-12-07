@@ -3,6 +3,7 @@
 ## 2.10.0
 
 - Alerts: the gateway's own alerts no longer clear and start again when one reading comes without them, as seen once right after a settings change. They clear when the next reading agrees.
+- A fast poll the gateway doesn't answer, as happens for a moment after a settings change now and then, keeps the last readings instead of showing them as unknown; the next miss still fails the update. It counts as a failed read on **Setup health**.
 - **aiopytedapi 0.3.0** (was 0.2.0). The Tesla sign-in, the key registration and the Owner API cloud backup now go through it. Home Assistant installs it at the restart after the update.
 
 ## 2.9.1

@@ -50,12 +50,12 @@ from .coordinator import TedapiCoordinator
 from .privacy import scrub
 
 _LOGGER = logging.getLogger(__name__)
-# pypowerwall (0.22.2+) logs a warning for every accepted dispatch command.
-PYPOWERWALL_DISPATCH_LOGGER = "pypowerwall.tedapi.tedapi_v1r"
+# aiopytedapi logs a warning for every accepted dispatch command.
+LIBRARY_DISPATCH_LOGGER = "aiopytedapi.client"
 
 
 class RepeatDispatchFilter(logging.Filter):
-    """Drops pypowerwall's per-command warning. A session renews its command
+    """Drops the library's per-command warning. A session renews its command
     every 30 seconds, and its start is logged here with the same warning."""
 
     def filter(self, record: logging.LogRecord) -> bool:
@@ -63,7 +63,7 @@ class RepeatDispatchFilter(logging.Filter):
 
 
 def quiet_dispatch_repeats() -> None:
-    logger = logging.getLogger(PYPOWERWALL_DISPATCH_LOGGER)
+    logger = logging.getLogger(LIBRARY_DISPATCH_LOGGER)
     if not any(isinstance(f, RepeatDispatchFilter) for f in logger.filters):
         logger.addFilter(RepeatDispatchFilter())
 

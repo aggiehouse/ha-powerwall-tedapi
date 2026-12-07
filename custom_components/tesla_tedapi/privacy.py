@@ -41,7 +41,7 @@ def scrub(value: Any) -> str:
 
 
 # The libraries whose own log messages are masked.
-_LIBRARIES = ("pypowerwall", "aiopytedapi")
+_LIBRARIES = ("aiopytedapi",)
 
 
 class _MaskFilter(logging.Filter):
