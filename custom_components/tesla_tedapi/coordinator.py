@@ -40,7 +40,7 @@ from .alerts import (
 )
 from .battery_net import NetBatteryEnergy
 from .client import local_kwargs
-from .cloud import CloudBackend, OwnerSettings, live_grid_status, live_readings, live_time, wall_connectors
+from .cloud import CloudBackend, OwnerBackup, live_grid_status, live_readings, live_time, wall_connectors
 from .const import (
     APP_HIDDEN_PCT,
     AUTH_FILE,
@@ -880,28 +880,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return pw
 
     def _init_cloud(self):
-        import pypowerwall  # noqa: PLC0415
-
-        tesla_cloud.use_tesla_tls()
-
-        kwargs: dict[str, Any] = {
-            "host": "",
-            "password": "",
-            "email": self._owners_email,
-            "timezone": str(self.hass.config.time_zone),
-            "cloudmode": True,
-            "authpath": self._owners_authpath,
-            "auto_select": True,
-            "failover": False,
-        }
-        if self._site_id:
-            # Pin this entry's site; the shared .pypowerwall.site file is only a
-            # fallback for entries made before 2.2.
-            kwargs["siteid"] = self._site_id
-        cloud = pypowerwall.Powerwall(**kwargs)
-        if cloud.mode != "cloud" or cloud.client is None:
-            raise RuntimeError("Tesla cloud login failed")
-        return OwnerSettings(cloud)
+        return OwnerBackup(self.hass, self._owners_authpath, self._owners_email, self._site_id or None).connect()
 
     # ------------------------------------------------------------------
     # Reads (executor)
@@ -1106,7 +1085,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _check_cloud(self, backends: list[CloudBackend]) -> None:
         """A fresh read of each backup (not the cache): proves it still works
-        and lets pypowerwall refresh the Owner API token while it is idle."""
+        and renews the Owner API token while it is idle."""
         for backend in backends:
             backend.cache = None
             self._backend_settings(backend, check=True)

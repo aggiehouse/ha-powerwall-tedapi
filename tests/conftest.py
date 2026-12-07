@@ -17,6 +17,12 @@ import pytest
 DIN = "1707000-11-J--TG0123456789AB"
 
 
+# The real ones, for tests of the cloud backup's own client (the fake_powerwall
+# fixture replaces them).
+REAL_SITE_CLIENT = __import__("aiopytedapi.cloud", fromlist=["EnergySiteClient"]).EnergySiteClient
+REAL_LOAD_TOKEN = __import__("aiopytedapi.cloud", fromlist=["load_token"]).load_token
+
+
 def tesla_http(handler):
     """Patch for tesla_cloud's calls to Tesla: its HTTP client answers from
     handler(request) -> httpx.Response, without a network."""
@@ -149,12 +155,15 @@ class FakePowerwall:
         return True
 
     def _site_config(self, force=False):
-        """pypowerwall cloud client: the Owner API site_info."""
+        """The Owner API site_info."""
         if FakePowerwall.cloud_reads_fail:
             return None
         return {"response": {
+            "default_real_mode": self.settings["mode"],
+            "backup_reserve_percent": self.settings["reserve"],
             "user_settings": {"storm_mode_enabled": self.settings.get("storm", False)},
             "components": {
+                "disallow_charge_from_grid_with_solar_installed": not self.settings["grid_charging"],
                 "customer_preferred_export_rule": self.settings["grid_export"],
                 "non_export_configured": FakePowerwall.non_export_configured,
                 "storm_mode_capable": FakePowerwall.storm_capable,
@@ -321,6 +330,95 @@ class FakePowerwall:
         return {"mode": 1, "force": False, "result": 1} if FakePowerwall.contactor_answers else None
 
 
+class FakeSite:
+    """Stands in for aiopytedapi.cloud.EnergySiteClient (the Owner API cloud
+    backup), over a FakePowerwall in cloud mode: its settings, its writes and
+    what its Owner API answers (_site_config, _site_power)."""
+
+    def __init__(self, api, *, site_id=None, **kwargs: Any) -> None:
+        self.api = api
+        self.fake = FakePowerwall(cloudmode=True, siteid=site_id)
+
+    async def connect(self):
+        return None
+
+    @staticmethod
+    def _response(data, what: str) -> dict:
+        from aiopytedapi.cloud import CloudResponseError
+
+        if not data:
+            raise CloudResponseError(f"the {what} answer has no response object")
+        return data["response"]
+
+    @staticmethod
+    def _accepted(result):
+        from aiopytedapi.cloud import CloudCommandError
+
+        if result is None:
+            raise CloudCommandError("Tesla did not accept the change", None)
+        return result
+
+    async def get_site_info(self, force=False):
+        return self._response(self.fake.client.get_site_config(), "site_info")
+
+    async def get_live_status(self, force=False):
+        return self._response(self.fake.client.get_site_power(), "live_status")
+
+    async def get_tariff(self, force=False):
+        from aiopytedapi.cloud import CloudResponseError
+
+        tariff = self.fake.get_tariff(force=force)
+        if tariff is None:
+            raise CloudResponseError("the tariff answer is not an object")
+        return tariff
+
+    async def set_mode(self, mode):
+        return self._accepted(self.fake.set_mode(mode))
+
+    async def set_reserve(self, percent):
+        return self._accepted(self.fake.set_reserve(percent))
+
+    async def set_grid_charging(self, enabled):
+        return self._accepted(self.fake.set_grid_charging(enabled))
+
+    async def set_grid_export(self, rule):
+        return self._accepted(self.fake.set_grid_export(rule))
+
+    async def set_storm_watch(self, enabled):
+        return self.fake._site_api("STORM_MODE_SETTINGS", enabled=enabled)["response"]
+
+    async def set_off_grid_reserve(self, percent):
+        return self.fake._site_api("OFF_GRID_VEHICLE_CHARGING_RESERVE",
+                                   off_grid_vehicle_charging_reserve_percent=percent)["response"]
+
+    async def set_tariff(self, tou_settings):
+        return self._accepted(self.fake.set_tariff(tou_settings))
+
+
+class FakeHttp:
+    """The HTTP client for Tesla: nothing is sent through it."""
+
+    closed = 0
+
+    async def aclose(self) -> None:
+        FakeHttp.closed += 1
+
+
+def saved_token(path: str, email: str | None = None):
+    """Stands in for aiopytedapi.cloud.load_token: every account has a token
+    that is good for hours."""
+    import time
+
+    from aiopytedapi.cloud import SSO_BASE_URL, OwnerToken
+
+    return email, OwnerToken(access_token="access", refresh_token="refresh",
+                             expires_at=int(time.time()) + 8 * 3600), SSO_BASE_URL
+
+
+async def open_fake_http(**kwargs: Any) -> FakeHttp:
+    return FakeHttp()
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     yield
@@ -379,7 +477,11 @@ def fake_powerwall():
     FakePowerwall.tariff = copy.deepcopy(TARIFF)
     FakePowerwall.tariff_applied = None
     FakePowerwall.tariff_writes_ok = True
-    with patch("pypowerwall.Powerwall", FakePowerwall):
+    FakeHttp.closed = 0
+    with patch("pypowerwall.Powerwall", FakePowerwall), \
+            patch("aiopytedapi.cloud.EnergySiteClient", FakeSite), \
+            patch("aiopytedapi.cloud.load_token", saved_token), \
+            patch("aiopytedapi.cloud.open_client", open_fake_http):
         yield FakePowerwall
 
 

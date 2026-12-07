@@ -1,8 +1,10 @@
 """Tesla account login and v1r key registration, used by the config flow.
 
 The calls to Tesla are aiopytedapi.cloud's, awaited: HTTP/2, which Tesla
-requires, and TLS 1.2 at most (see tesla_ssl_context). The file helpers are
-blocking and run in the executor."""
+requires, and TLS 1.2 at most (Tesla fingerprints the TLS handshake that
+mints a token: tokens minted with some TLS 1.3 handshakes are refused by the
+Owner API with HTTP 403). The file helpers are blocking and run in the
+executor."""
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -11,7 +13,6 @@ from dataclasses import dataclass
 import hashlib
 import json
 import os
-import ssl
 from typing import Any
 
 from aiopytedapi import cloud as tesla
@@ -22,31 +23,6 @@ from .const import AUTH_FILE, SITE_FILE
 OWNER_API = tesla.OWNER_API_BASE
 # Tesla relays a key registration to the gateway before it answers.
 OWNER_API_TIMEOUT = 30.0
-
-
-def tesla_ssl_context(verify: Any = True) -> Any:
-    """TLS for the cloud backup's pypowerwall client: TLS 1.2 at most, as
-    aiopytedapi's own client for Tesla has it.
-
-    Tesla fingerprints the TLS handshake that mints a token: tokens minted
-    with some TLS 1.3 handshakes (pypowerwall pins TLS 1.3 except on Windows)
-    are refused by the Owner API with HTTP 403. Home Assistant's own runtime
-    got 403s that way, while the same steps work over TLS 1.2. The Tesla
-    Custom integration made the same change (alandtse/tesla #1202).
-    """
-    if verify is False or isinstance(verify, (str, bytes, ssl.SSLContext)):
-        return verify
-    ctx = ssl.create_default_context()
-    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
-    return ctx
-
-
-def use_tesla_tls() -> None:
-    """Make the cloud backup's pypowerwall client use tesla_ssl_context.
-    HTTP/2 stays as pypowerwall sets it."""
-    from pypowerwall.cloud.teslapy import Tesla  # noqa: PLC0415
-
-    Tesla._httpx_auth_verify = staticmethod(tesla_ssl_context)
 
 
 # A Tesla account or Owner API call failed; `status` is the HTTP status, if

@@ -8,12 +8,31 @@ next one): setup can then pass while every poll fails.
 """
 from __future__ import annotations
 
+import asyncio
 import inspect
 import os
 import re
+import threading
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+
 from .const import DEFAULT_HOST_WIFI, MIN_PYPOWERWALL, MODE_V1R
+
+
+def wait_for(hass: HomeAssistant, coro: Any, timeout: float) -> Any:
+    """Run an aiopytedapi call on the event loop and wait for it, from a
+    worker thread only: waiting on the loop's own thread would freeze it.
+    Raises TimeoutError when it takes longer than timeout seconds."""
+    if threading.get_ident() == hass.loop_thread_id:
+        coro.close()
+        raise RuntimeError("called from the event loop, not a worker thread")
+    future = asyncio.run_coroutine_threadsafe(coro, hass.loop)
+    try:
+        return future.result(timeout)
+    except TimeoutError:
+        future.cancel()
+        raise
 
 
 class ClientTooOld(Exception):

@@ -287,21 +287,9 @@ def test_redact_token_file(tmp_path) -> None:
 
 
 def test_tesla_tls_is_capped_at_1_2() -> None:
-    from pypowerwall.cloud.teslapy import Tesla
-
-    # Sign-in, token refresh and the Owner API calls here: aiopytedapi's client.
+    # Sign-in, token refresh and every Owner API call: aiopytedapi's client.
     assert tesla_cloud.tesla.tesla_ssl_context().maximum_version == ssl.TLSVersion.TLSv1_2
     assert tesla_cloud.tesla.tesla_ssl_context().verify_mode == ssl.CERT_REQUIRED
-
-    # The cloud backup's client (pypowerwall).
-    ctx = tesla_cloud.tesla_ssl_context()
-    assert ctx.maximum_version == ssl.TLSVersion.TLSv1_2
-    assert ctx.verify_mode == ssl.CERT_REQUIRED
-    # Explicit verify settings pass through unchanged.
-    assert tesla_cloud.tesla_ssl_context(False) is False
-    assert tesla_cloud.tesla_ssl_context("/ca.pem") == "/ca.pem"
-    tesla_cloud.use_tesla_tls()
-    assert Tesla._httpx_auth_verify(True).maximum_version == ssl.TLSVersion.TLSv1_2
 
 
 async def test_tesla_calls_use_the_library_client() -> None:
