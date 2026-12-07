@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.0
+
+- Alerts: the gateway's own alerts no longer clear and start again when one reading comes without them, as seen once right after a settings change. They clear when the next reading agrees.
+
 ## 2.9.1
 
 - **Home Assistant 2026.1 or newer is required** (was 2025.11).

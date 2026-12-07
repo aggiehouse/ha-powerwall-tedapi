@@ -28,6 +28,7 @@ from homeassistant.util import dt as dt_util
 from . import gateway, phases as phases_mod, tariff as tariff_mod, tesla_cloud
 from .alerts import (
     GRID_ALERTS,
+    HELD_FOR,
     SEVERITY_FAULT,
     AlertChange,
     AlertTracker,
@@ -424,6 +425,13 @@ def _vitals_alerts(vitals: dict) -> set[str]:
             for alert in block.get("alerts") or []}
 
 
+def _gateway_alerts(vitals: dict) -> set[str]:
+    """The alerts of the gateway's own vitals block."""
+    return {alert for name, block in (vitals or {}).items()
+            if name.startswith("STSTSM--") and isinstance(block, dict)
+            for alert in block.get("alerts") or []}
+
+
 def name_packs(packs: dict[str, dict[str, Any]], names: dict[str, str], din: str | None,
                count: int | None = None) -> dict[str, dict[str, Any]]:
     """Give every pack a name of its own, and keep it.
@@ -646,6 +654,10 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.alert_changes: list[AlertChange] = []
         # The alert list as the gateway last gave it (the Alerts sensor).
         self._alerts_listed: list[str] | None = None
+        # Whether the last reading taken listed alerts of the gateway's own,
+        # and when one first came without any (see _gateway_alerts_gone).
+        self._gateway_alerts_seen = False
+        self._gateway_alerts_missed: datetime | None = None
         self._issues: set[str] = set()
 
         # Settings the gateway drops from its config now and then (export rule,
@@ -1287,7 +1299,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 listed = set(pw.alerts() or [])
             except Exception:  # noqa: BLE001
                 pass
-            if listed & GRID_ALERTS:
+            if listed & GRID_ALERTS and not self._gateway_alerts_gone(vitals):
                 alerts = sorted(listed | _vitals_alerts(vitals))
 
         backup_hours = None
@@ -1331,6 +1343,27 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "backup_hours": round(backup_hours, 2) if num(backup_hours) else None,
             "gateway_started": gateway_started,
         }
+
+    def _gateway_alerts_gone(self, vitals: dict) -> bool:
+        """A reading where the gateway lists none of its own alerts, right
+        after one where it listed some: no alert data, until a second one
+        HELD_FOR later says the same (sooner, it can be pypowerwall's cached
+        copy). On 12-05 a reading 5 s after a settings write came with part of
+        the gateway's data missing, its alerts among it: both cleared and
+        started again 13 s later."""
+        now = dt_util.utcnow()
+        listed = bool(_gateway_alerts(vitals))
+        if listed or not self._gateway_alerts_seen:
+            self._gateway_alerts_seen = listed
+            self._gateway_alerts_missed = None
+            return False
+        if self._gateway_alerts_missed is None:
+            self._gateway_alerts_missed = now
+        if now - self._gateway_alerts_missed < HELD_FOR:
+            return True
+        self._gateway_alerts_seen = False
+        self._gateway_alerts_missed = None
+        return False
 
     # ------------------------------------------------------------------
     # Writes (executor)
