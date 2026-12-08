@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "The last firmware update installed successfully",
         "baggr_a007_endofcharge": "Battery is full",
         "backfeedlimited": "Export to the grid is being limited (export setting or export limit)",
-        "chargeonlyfromsolaroverride": "Charging from the grid is not allowed; charging from solar only",
+        "chargeonlyfromsolaroverride": "Charging from the grid is allowed; the solar-only charging rule is overridden",
         "selfconsumptionreservedlimit": "Battery is at the backup reserve",
         "pch_a054_pwsdisabledmpptenableline": "The Powerwall's built-in solar inputs (MPPT) are off, normal when solar uses a separate inverter",
         "bms_a045_sw_soc_change": "Battery recalibrated its state of charge",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Firmware update succeeded",
         "backfeedlimited": "Export limited",
-        "chargeonlyfromsolaroverride": "Solar-only charging",
+        "chargeonlyfromsolaroverride": "Grid charging allowed",
         "selfconsumptionreservedlimit": "At backup reserve",
         "pch_a054_pwsdisabledmpptenableline": "Built-in solar inputs off",
         "bms_a045_sw_soc_change": "Charge level recalibrated",

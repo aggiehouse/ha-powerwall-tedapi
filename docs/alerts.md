@@ -75,7 +75,7 @@ Now and then the Powerwall calibrates its battery's charge level. It runs the ba
 | `FWUpdateSucceeded` | status | Firmware update succeeded | The last firmware update installed successfully |
 | `BAGGR_a007_EndOfCharge` | status | Battery is full | Battery is full |
 | `BackfeedLimited` | status | Export limited | Export to the grid is being limited (export setting or export limit) |
-| `ChargeOnlyFromSolarOverride` | status | Solar-only charging | Charging from the grid is not allowed; charging from solar only |
+| `ChargeOnlyFromSolarOverride` | status | Grid charging allowed | Charging from the grid is allowed; the solar-only charging rule is overridden |
 | `SolarChargeOnlyLimited` | status | Charge limited to solar | A charge was asked for, but only solar may charge the battery right now |
 | `SelfConsumptionReservedLimit` | status | At backup reserve | Battery is at the backup reserve |
 | `RampRateLimited` | status | Power ramp limited | How fast the power may change is being limited (seen often while charging) |

@@ -180,6 +180,19 @@ def test_ramp_rate_limited_is_a_status_and_implausible_solar_a_notice() -> None:
     assert summary(["PWS_a007_MciPvIrrationalABC"]) == "Solar readings implausible"
 
 
+def test_charge_only_from_solar_override_means_grid_charging_is_allowed() -> None:
+    """2.10.0: the alert is listed while grid charging is on (three weeks on a
+    Powerwall 3); the text said grid charging was not allowed."""
+    severity, text = describe("ChargeOnlyFromSolarOverride")
+    assert severity == SEVERITY_STATUS
+    assert text.startswith("Charging from the grid is allowed") and "not allowed" not in text
+    assert summary(["ChargeOnlyFromSolarOverride"]) == "Grid charging allowed"
+    # Still a status: it must not raise the level.
+    assert level(["SystemConnectedToGrid", "ChargeOnlyFromSolarOverride"]) == "ok"
+    # The other solar-only code keeps its own meaning.
+    assert summary(["SolarChargeOnlyLimited"]) == "Charge limited to solar"
+
+
 def test_powerwall_3_solar_and_arc_fault_codes_are_described() -> None:
     """2.10.0 (#49): 12 codes seen on a Powerwall 3 on firmware 26.42.1 and
     26.42.2. Notices, except the arc-fault detector's fault."""

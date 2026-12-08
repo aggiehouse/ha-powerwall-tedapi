@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "L'ultimo aggiornamento firmware è stato installato correttamente",
         "baggr_a007_endofcharge": "La batteria è carica",
         "backfeedlimited": "L'immissione in rete è limitata (impostazione o limite di immissione)",
-        "chargeonlyfromsolaroverride": "La ricarica dalla rete non è consentita; solo ricarica dal fotovoltaico",
+        "chargeonlyfromsolaroverride": "La ricarica dalla rete è consentita; la regola della sola ricarica solare è sospesa",
         "selfconsumptionreservedlimit": "La batteria è alla riserva di backup",
         "pch_a054_pwsdisabledmpptenableline": "Gli ingressi fotovoltaici integrati (MPPT) del Powerwall sono spenti, normale se il fotovoltaico usa un inverter separato",
         "bms_a045_sw_soc_change": "La batteria ha ricalibrato il livello di carica",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Aggiornamento firmware riuscito",
         "backfeedlimited": "Immissione limitata",
-        "chargeonlyfromsolaroverride": "Solo ricarica solare",
+        "chargeonlyfromsolaroverride": "Ricarica dalla rete consentita",
         "selfconsumptionreservedlimit": "Alla riserva",
         "pch_a054_pwsdisabledmpptenableline": "Ingressi FV spenti",
         "bms_a045_sw_soc_change": "Carica ricalibrata",

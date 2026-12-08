@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "Das letzte Firmware-Update wurde erfolgreich installiert",
         "baggr_a007_endofcharge": "Batterie ist voll",
         "backfeedlimited": "Die Einspeisung ins Netz wird begrenzt (Einspeiseeinstellung oder Einspeisegrenze)",
-        "chargeonlyfromsolaroverride": "Laden aus dem Netz ist nicht erlaubt; nur Laden mit Solarstrom",
+        "chargeonlyfromsolaroverride": "Laden aus dem Netz ist erlaubt; die Beschränkung auf Solarladen ist aufgehoben",
         "selfconsumptionreservedlimit": "Batterie ist auf der Backup-Reserve",
         "pch_a054_pwsdisabledmpptenableline": "Die eingebauten Solareingänge (MPPT) der Powerwall sind aus; normal, wenn die Solaranlage einen eigenen Wechselrichter hat",
         "bms_a045_sw_soc_change": "Batterie hat ihren Ladestand neu kalibriert",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Firmware-Update erfolgreich",
         "backfeedlimited": "Einspeisung begrenzt",
-        "chargeonlyfromsolaroverride": "Nur Solarladen",
+        "chargeonlyfromsolaroverride": "Netzladen erlaubt",
         "selfconsumptionreservedlimit": "Auf Backup-Reserve",
         "pch_a054_pwsdisabledmpptenableline": "Solareingänge aus",
         "bms_a045_sw_soc_change": "Ladestand kalibriert",

@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "De laatste firmware-update is geïnstalleerd",
         "baggr_a007_endofcharge": "Batterij is vol",
         "backfeedlimited": "Teruglevering aan het net wordt beperkt (terugleverinstelling of -limiet)",
-        "chargeonlyfromsolaroverride": "Laden van het net is niet toegestaan; alleen laden met zonne-energie",
+        "chargeonlyfromsolaroverride": "Laden van het net is toegestaan; de regel voor alleen zonneladen is opgeheven",
         "selfconsumptionreservedlimit": "Batterij staat op de back-upreserve",
         "pch_a054_pwsdisabledmpptenableline": "De ingebouwde zonne-ingangen (MPPT) van de Powerwall staan uit; normaal als de panelen een eigen omvormer hebben",
         "bms_a045_sw_soc_change": "Batterij heeft haar laadniveau opnieuw gekalibreerd",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Firmware-update geslaagd",
         "backfeedlimited": "Teruglevering beperkt",
-        "chargeonlyfromsolaroverride": "Alleen zonneladen",
+        "chargeonlyfromsolaroverride": "Laden van het net toegestaan",
         "selfconsumptionreservedlimit": "Op back-upreserve",
         "pch_a054_pwsdisabledmpptenableline": "Zonne-ingangen uit",
         "bms_a045_sw_soc_change": "Laadniveau gekalibreerd",

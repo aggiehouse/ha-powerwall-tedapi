@@ -34,7 +34,13 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "FWUpdateSucceeded": (SEVERITY_STATUS, "The last firmware update installed successfully"),
     "BAGGR_a007_EndOfCharge": (SEVERITY_STATUS, "Battery is full"),
     "BackfeedLimited": (SEVERITY_STATUS, "Export to the grid is being limited (export setting or export limit)"),
-    "ChargeOnlyFromSolarOverride": (SEVERITY_STATUS, "Charging from the grid is not allowed; charging from solar only"),
+    # Listed while grid charging is on, not while it is off (one Powerwall 3,
+    # three weeks of history; 2.1.0 to 2.9.1 said the opposite). Not always
+    # listed while it is on.
+    "ChargeOnlyFromSolarOverride": (
+        SEVERITY_STATUS,
+        "Charging from the grid is allowed; the solar-only charging rule is overridden",
+    ),
     # Seen on a Powerwall 3 while a charge was asked for (a charging dispatch,
     # max backup) with grid charging off at night, cleared when it ended
     # (2.9.0; also on #36's Powerwall 3). Also raised with grid charging on,
@@ -170,7 +176,7 @@ CATALOGUE: dict[str, tuple[str, str]] = {
 SHORT: dict[str, str] = {
     "FWUpdateSucceeded": "Firmware update succeeded",
     "BackfeedLimited": "Export limited",
-    "ChargeOnlyFromSolarOverride": "Solar-only charging",
+    "ChargeOnlyFromSolarOverride": "Grid charging allowed",
     "SolarChargeOnlyLimited": "Charge limited to solar",
     "SelfConsumptionReservedLimit": "At backup reserve",
     "RampRateLimited": "Power ramp limited",

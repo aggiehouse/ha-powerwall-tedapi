@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "Ostatnia aktualizacja oprogramowania zainstalowała się poprawnie",
         "baggr_a007_endofcharge": "Bateria jest pełna",
         "backfeedlimited": "Oddawanie energii do sieci jest ograniczone (ustawienie lub limit eksportu)",
-        "chargeonlyfromsolaroverride": "Ładowanie z sieci jest niedozwolone; tylko ładowanie z fotowoltaiki",
+        "chargeonlyfromsolaroverride": "Ładowanie z sieci jest dozwolone; reguła ładowania tylko z fotowoltaiki jest uchylona",
         "selfconsumptionreservedlimit": "Bateria jest na poziomie rezerwy awaryjnej",
         "pch_a054_pwsdisabledmpptenableline": "Wbudowane wejścia fotowoltaiczne (MPPT) Powerwall są wyłączone; to normalne, gdy instalacja ma osobny falownik",
         "bms_a045_sw_soc_change": "Bateria ponownie skalibrowała poziom naładowania",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Aktualizacja udana",
         "backfeedlimited": "Eksport ograniczony",
-        "chargeonlyfromsolaroverride": "Ładowanie tylko z PV",
+        "chargeonlyfromsolaroverride": "Ładowanie z sieci dozwolone",
         "selfconsumptionreservedlimit": "Na rezerwie",
         "pch_a054_pwsdisabledmpptenableline": "Wejścia PV wyłączone",
         "bms_a045_sw_soc_change": "Poziom naładowania skalibrowany",

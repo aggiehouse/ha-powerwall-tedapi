@@ -1501,7 +1501,7 @@
         "fwupdatesucceeded": "La dernière mise à jour du firmware s'est installée correctement",
         "baggr_a007_endofcharge": "La batterie est pleine",
         "backfeedlimited": "L'injection sur le réseau est limitée (réglage ou limite d'injection)",
-        "chargeonlyfromsolaroverride": "La charge depuis le réseau n'est pas autorisée ; charge solaire uniquement",
+        "chargeonlyfromsolaroverride": "La charge depuis le réseau est autorisée ; la règle de charge solaire uniquement est levée",
         "selfconsumptionreservedlimit": "La batterie est à la réserve de secours",
         "pch_a054_pwsdisabledmpptenableline": "Les entrées solaires intégrées (MPPT) du Powerwall sont désactivées, normal si les panneaux utilisent un onduleur séparé",
         "bms_a045_sw_soc_change": "La batterie a recalibré son niveau de charge",
@@ -1560,7 +1560,7 @@
       "options": {
         "fwupdatesucceeded": "Mise à jour du firmware réussie",
         "backfeedlimited": "Injection limitée",
-        "chargeonlyfromsolaroverride": "Charge solaire uniquement",
+        "chargeonlyfromsolaroverride": "Charge réseau autorisée",
         "selfconsumptionreservedlimit": "À la réserve",
         "pch_a054_pwsdisabledmpptenableline": "Entrées solaires désactivées",
         "bms_a045_sw_soc_change": "Niveau de charge recalibré",
