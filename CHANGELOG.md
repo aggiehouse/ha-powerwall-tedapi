@@ -2,8 +2,7 @@
 
 ## 2.10.0
 
-- **pypowerwall is no longer used.** Readings, settings, commands, the setup wizard, the Tesla sign-in and the Owner API cloud backup now go through **aiopytedapi 0.3.0** (was 0.2.0), a port of it. Home Assistant installs it at the restart after the update. Entities, options and saved sign-ins stay as they are.
-- Custom integrations that install pypowerwall (for example ha-pypowerwall) no longer get in this one's way: the *pypowerwall … is loaded in Home Assistant* setup error is gone ([Which integrations can stay](docs/migration.md#which-integrations-can-stay)).
+- **aiopytedapi 0.3.1** (was 0.2.0): readings, settings, commands, the setup wizard, the Tesla sign-in and the Owner API cloud backup now all go through it. Home Assistant installs it at the restart after the update. Entities, options and saved sign-ins stay as they are.
 - Alerts: the gateway's own alerts no longer clear and start again when one reading comes without them, as seen once right after a settings change. They clear when the next reading agrees.
 - A fast poll the gateway doesn't answer, as happens for a moment after a settings change now and then, keeps the last readings instead of showing them as unknown; the next miss still fails the update. It counts as a failed read on **Setup health**.
 
