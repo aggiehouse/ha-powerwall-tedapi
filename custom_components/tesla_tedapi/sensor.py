@@ -1073,6 +1073,7 @@ class TedapiSensor(TedapiEntity, SensorEntity):
         # grid counter check
         "counter_import_kwh", "counter_export_kwh", "power_import_kwh", "power_export_kwh",
         "import_difference_pct", "export_difference_pct", "covered_minutes", "gaps",
+        "net_difference_kwh", "cross_phase_kwh",
         # setup health
         "checks", "cloud_backends", "cloud_token_expires", "cloud_last_ok", "wifi_fallback", "cloud_linked",
         "wifi_fallback_reachable", "read_times",

@@ -2209,7 +2209,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.battery_net.update(now, energy.get("battery_energy_charged"),
                                         energy.get("battery_energy_discharged"))
             self.grid_check.update(self.daily.day, data.get("grid_power"), energy.get("grid_energy_imported"),
-                                   energy.get("grid_energy_exported"), now)
+                                   energy.get("grid_energy_exported"), now,
+                                   phases=phases_mod.grid_phases(data.get("phases")))
         else:
             data["energy_today"] = {}
         data["energy_day"] = self.daily.day
