@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "A memory migration in the Powerwall hasn't finished (seen after a firmware update)",
         "solarchargeonlylimited": "A charge was asked for, but only solar may charge the battery right now",
         "rampratelimited": "How fast the power may change is being limited (seen often while charging)",
-        "pws_a007_mcipvirrationalabc": "The Powerwall found its solar input readings (A–C) implausible (seen around sunrise)"
+        "pws_a007_mcipvirrationalabc": "The Powerwall found its solar input readings (A–C) implausible (seen around sunrise)",
+        "pws_a008_mcipvirrationaldef": "The Powerwall found its solar input readings (D–F) implausible",
+        "pws_a039_pvunavailable": "The Powerwall reported its solar inputs as unavailable (seen for a few seconds)",
+        "pch_a032_invlostcurrentcontrol": "The Powerwall's inverter reported that it lost control of its current",
+        "pws_a088_afcisvmbaselinearc": "The Powerwall's arc-fault detector reported an arc in its baseline measurement",
+        "pws_a083_afcisvmtriggered": "The Powerwall's arc-fault detector was triggered",
+        "pws_a067_afciearlywarning": "The Powerwall's arc-fault detector raised an early warning",
+        "pws_a068_afcilatewarning": "The Powerwall's arc-fault detector raised a late warning",
+        "pws_a011_afcifaultdata1": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
+        "pws_a022_afcifaultdata2": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
+        "pws_a023_afcifaultdata3": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
+        "pws_a026_afcifaultdata6": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
+        "pws_a010_afcifault": "The Powerwall's arc-fault detector reported a fault"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Memory migration unfinished",
         "solarchargeonlylimited": "Charge limited to solar",
         "rampratelimited": "Power ramp limited",
-        "pws_a007_mcipvirrationalabc": "Solar readings implausible"
+        "pws_a007_mcipvirrationalabc": "Solar readings implausible",
+        "pws_a008_mcipvirrationaldef": "Solar readings implausible (D–F)",
+        "pws_a039_pvunavailable": "Solar inputs unavailable",
+        "pch_a032_invlostcurrentcontrol": "Inverter lost current control",
+        "pws_a088_afcisvmbaselinearc": "Arc-fault baseline arc",
+        "pws_a083_afcisvmtriggered": "Arc-fault detector triggered",
+        "pws_a067_afciearlywarning": "Arc-fault early warning",
+        "pws_a068_afcilatewarning": "Arc-fault late warning",
+        "pws_a011_afcifaultdata1": "Arc-fault data 1",
+        "pws_a022_afcifaultdata2": "Arc-fault data 2",
+        "pws_a023_afcifaultdata3": "Arc-fault data 3",
+        "pws_a026_afcifaultdata6": "Arc-fault data 6",
+        "pws_a010_afcifault": "Arc-fault detector fault"
       }
     },
     "logbook": {

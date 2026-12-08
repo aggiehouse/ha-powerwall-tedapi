@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "Una migración de memoria en la Powerwall no ha terminado (visto tras una actualización de firmware)",
         "solarchargeonlylimited": "Se pidió cargar, pero por ahora solo la energía solar puede cargar la batería",
         "rampratelimited": "Se está limitando la rapidez con la que puede cambiar la potencia (visto a menudo durante la carga)",
-        "pws_a007_mcipvirrationalabc": "El Powerwall consideró inverosímiles las lecturas de sus entradas solares (A–C) (visto al amanecer)"
+        "pws_a007_mcipvirrationalabc": "El Powerwall consideró inverosímiles las lecturas de sus entradas solares (A–C) (visto al amanecer)",
+        "pws_a008_mcipvirrationaldef": "El Powerwall consideró inverosímiles las lecturas de sus entradas solares (D–F)",
+        "pws_a039_pvunavailable": "El Powerwall indicó que sus entradas solares no estaban disponibles (visto durante unos segundos)",
+        "pch_a032_invlostcurrentcontrol": "El inversor del Powerwall indicó que perdió el control de su corriente",
+        "pws_a088_afcisvmbaselinearc": "El detector de arco eléctrico del Powerwall indicó un arco en su medición de referencia",
+        "pws_a083_afcisvmtriggered": "El detector de arco eléctrico del Powerwall se activó",
+        "pws_a067_afciearlywarning": "El detector de arco eléctrico del Powerwall emitió un aviso temprano",
+        "pws_a068_afcilatewarning": "El detector de arco eléctrico del Powerwall emitió un aviso tardío",
+        "pws_a011_afcifaultdata1": "Datos de detalle del detector de arco eléctrico del Powerwall (vistos junto con otras alertas de arco eléctrico)",
+        "pws_a022_afcifaultdata2": "Datos de detalle del detector de arco eléctrico del Powerwall (vistos junto con otras alertas de arco eléctrico)",
+        "pws_a023_afcifaultdata3": "Datos de detalle del detector de arco eléctrico del Powerwall (vistos junto con otras alertas de arco eléctrico)",
+        "pws_a026_afcifaultdata6": "Datos de detalle del detector de arco eléctrico del Powerwall (vistos junto con otras alertas de arco eléctrico)",
+        "pws_a010_afcifault": "El detector de arco eléctrico del Powerwall indicó un fallo"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Migración de memoria sin terminar",
         "solarchargeonlylimited": "Carga limitada a solar",
         "rampratelimited": "Rampa de potencia limitada",
-        "pws_a007_mcipvirrationalabc": "Lecturas solares inverosímiles"
+        "pws_a007_mcipvirrationalabc": "Lecturas solares inverosímiles",
+        "pws_a008_mcipvirrationaldef": "Lecturas solares inverosímiles (D–F)",
+        "pws_a039_pvunavailable": "Entradas solares no disponibles",
+        "pch_a032_invlostcurrentcontrol": "Inversor sin control de corriente",
+        "pws_a088_afcisvmbaselinearc": "Arco en la medición de referencia",
+        "pws_a083_afcisvmtriggered": "Detector de arco activado",
+        "pws_a067_afciearlywarning": "Arco eléctrico: aviso temprano",
+        "pws_a068_afcilatewarning": "Arco eléctrico: aviso tardío",
+        "pws_a011_afcifaultdata1": "Datos de arco eléctrico 1",
+        "pws_a022_afcifaultdata2": "Datos de arco eléctrico 2",
+        "pws_a023_afcifaultdata3": "Datos de arco eléctrico 3",
+        "pws_a026_afcifaultdata6": "Datos de arco eléctrico 6",
+        "pws_a010_afcifault": "Fallo del detector de arco"
       }
     },
     "logbook": {

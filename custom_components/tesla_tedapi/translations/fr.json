@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "Une migration de mémoire dans la Powerwall n'est pas terminée (vu après une mise à jour du firmware)",
         "solarchargeonlylimited": "Une charge a été demandée, mais seul le solaire peut charger la batterie pour le moment",
         "rampratelimited": "La vitesse à laquelle la puissance peut varier est limitée (vu souvent pendant la charge)",
-        "pws_a007_mcipvirrationalabc": "Le Powerwall a jugé invraisemblables les mesures de ses entrées solaires (A–C) (vu au lever du soleil)"
+        "pws_a007_mcipvirrationalabc": "Le Powerwall a jugé invraisemblables les mesures de ses entrées solaires (A–C) (vu au lever du soleil)",
+        "pws_a008_mcipvirrationaldef": "Le Powerwall a jugé invraisemblables les mesures de ses entrées solaires (D–F)",
+        "pws_a039_pvunavailable": "Le Powerwall a signalé ses entrées solaires comme indisponibles (vu pendant quelques secondes)",
+        "pch_a032_invlostcurrentcontrol": "L'onduleur du Powerwall a signalé avoir perdu le contrôle de son courant",
+        "pws_a088_afcisvmbaselinearc": "Le détecteur d'arc électrique du Powerwall a signalé un arc dans sa mesure de référence",
+        "pws_a083_afcisvmtriggered": "Le détecteur d'arc électrique du Powerwall s'est déclenché",
+        "pws_a067_afciearlywarning": "Le détecteur d'arc électrique du Powerwall a émis un avertissement précoce",
+        "pws_a068_afcilatewarning": "Le détecteur d'arc électrique du Powerwall a émis un avertissement tardif",
+        "pws_a011_afcifaultdata1": "Données détaillées du détecteur d'arc électrique du Powerwall (vues avec d'autres alertes d'arc électrique)",
+        "pws_a022_afcifaultdata2": "Données détaillées du détecteur d'arc électrique du Powerwall (vues avec d'autres alertes d'arc électrique)",
+        "pws_a023_afcifaultdata3": "Données détaillées du détecteur d'arc électrique du Powerwall (vues avec d'autres alertes d'arc électrique)",
+        "pws_a026_afcifaultdata6": "Données détaillées du détecteur d'arc électrique du Powerwall (vues avec d'autres alertes d'arc électrique)",
+        "pws_a010_afcifault": "Le détecteur d'arc électrique du Powerwall a signalé un défaut"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Migration de mémoire inachevée",
         "solarchargeonlylimited": "Charge limitée au solaire",
         "rampratelimited": "Rampe de puissance limitée",
-        "pws_a007_mcipvirrationalabc": "Mesures solaires invraisemblables"
+        "pws_a007_mcipvirrationalabc": "Mesures solaires invraisemblables",
+        "pws_a008_mcipvirrationaldef": "Mesures solaires invraisemblables (D–F)",
+        "pws_a039_pvunavailable": "Entrées solaires indisponibles",
+        "pch_a032_invlostcurrentcontrol": "Onduleur : contrôle du courant perdu",
+        "pws_a088_afcisvmbaselinearc": "Arc dans la mesure de référence",
+        "pws_a083_afcisvmtriggered": "Détecteur d'arc déclenché",
+        "pws_a067_afciearlywarning": "Arc électrique : avertissement précoce",
+        "pws_a068_afcilatewarning": "Arc électrique : avertissement tardif",
+        "pws_a011_afcifaultdata1": "Données d'arc électrique 1",
+        "pws_a022_afcifaultdata2": "Données d'arc électrique 2",
+        "pws_a023_afcifaultdata3": "Données d'arc électrique 3",
+        "pws_a026_afcifaultdata6": "Données d'arc électrique 6",
+        "pws_a010_afcifault": "Défaut du détecteur d'arc"
       }
     },
     "logbook": {

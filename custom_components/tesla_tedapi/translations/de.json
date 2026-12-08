@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "Eine Speichermigration in der Powerwall ist nicht abgeschlossen (beobachtet nach einem Firmware-Update)",
         "solarchargeonlylimited": "Laden wurde angefordert, aber im Moment darf nur Solarstrom die Batterie laden",
         "rampratelimited": "Wie schnell sich die Leistung ändern darf, wird begrenzt (oft beim Laden beobachtet)",
-        "pws_a007_mcipvirrationalabc": "Die Powerwall hat ihre Messwerte der Solareingänge (A–C) als unplausibel erkannt (bei Sonnenaufgang beobachtet)"
+        "pws_a007_mcipvirrationalabc": "Die Powerwall hat ihre Messwerte der Solareingänge (A–C) als unplausibel erkannt (bei Sonnenaufgang beobachtet)",
+        "pws_a008_mcipvirrationaldef": "Die Powerwall hat ihre Messwerte der Solareingänge (D–F) als unplausibel erkannt",
+        "pws_a039_pvunavailable": "Die Powerwall hat ihre Solareingänge als nicht verfügbar gemeldet (für einige Sekunden beobachtet)",
+        "pch_a032_invlostcurrentcontrol": "Der Wechselrichter der Powerwall hat gemeldet, dass er die Kontrolle über seinen Strom verloren hat",
+        "pws_a088_afcisvmbaselinearc": "Die Lichtbogenerkennung der Powerwall hat in ihrer Referenzmessung einen Lichtbogen gemeldet",
+        "pws_a083_afcisvmtriggered": "Die Lichtbogenerkennung der Powerwall hat ausgelöst",
+        "pws_a067_afciearlywarning": "Die Lichtbogenerkennung der Powerwall hat eine frühe Warnung gemeldet",
+        "pws_a068_afcilatewarning": "Die Lichtbogenerkennung der Powerwall hat eine späte Warnung gemeldet",
+        "pws_a011_afcifaultdata1": "Detaildaten der Lichtbogenerkennung der Powerwall (zusammen mit anderen Lichtbogen-Meldungen beobachtet)",
+        "pws_a022_afcifaultdata2": "Detaildaten der Lichtbogenerkennung der Powerwall (zusammen mit anderen Lichtbogen-Meldungen beobachtet)",
+        "pws_a023_afcifaultdata3": "Detaildaten der Lichtbogenerkennung der Powerwall (zusammen mit anderen Lichtbogen-Meldungen beobachtet)",
+        "pws_a026_afcifaultdata6": "Detaildaten der Lichtbogenerkennung der Powerwall (zusammen mit anderen Lichtbogen-Meldungen beobachtet)",
+        "pws_a010_afcifault": "Die Lichtbogenerkennung der Powerwall hat einen Fehler gemeldet"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Speichermigration nicht abgeschlossen",
         "solarchargeonlylimited": "Laden auf Solar begrenzt",
         "rampratelimited": "Leistungsrampe begrenzt",
-        "pws_a007_mcipvirrationalabc": "Solarmesswerte unplausibel"
+        "pws_a007_mcipvirrationalabc": "Solarmesswerte unplausibel",
+        "pws_a008_mcipvirrationaldef": "Solarmesswerte unplausibel (D–F)",
+        "pws_a039_pvunavailable": "Solareingänge nicht verfügbar",
+        "pch_a032_invlostcurrentcontrol": "Wechselrichter: Stromregelung verloren",
+        "pws_a088_afcisvmbaselinearc": "Lichtbogen in Referenzmessung",
+        "pws_a083_afcisvmtriggered": "Lichtbogenerkennung ausgelöst",
+        "pws_a067_afciearlywarning": "Lichtbogen: frühe Warnung",
+        "pws_a068_afcilatewarning": "Lichtbogen: späte Warnung",
+        "pws_a011_afcifaultdata1": "Lichtbogen-Daten 1",
+        "pws_a022_afcifaultdata2": "Lichtbogen-Daten 2",
+        "pws_a023_afcifaultdata3": "Lichtbogen-Daten 3",
+        "pws_a026_afcifaultdata6": "Lichtbogen-Daten 6",
+        "pws_a010_afcifault": "Fehler der Lichtbogenerkennung"
       }
     },
     "logbook": {

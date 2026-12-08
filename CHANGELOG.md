@@ -4,6 +4,7 @@
 
 - **aiopytedapi 0.3.1** (was 0.2.0): readings, settings, commands, the setup wizard, the Tesla sign-in and the Owner API cloud backup now all go through it. Home Assistant installs it at the restart after the update. Entities, options and saved sign-ins stay as they are.
 - **Grid counter check** on a site with more than one grid phase no longer says *Counters differ* when one phase imports while another exports: it compares net energy there. New attributes `net_difference_kwh`, `cross_phase_kwh` and `grid_phases`.
+- Alerts: descriptions for 12 codes seen on a Powerwall 3 with an Expansion Pack on firmware 26.42.1 and 26.42.2: `PWS_a008_MciPvIrrationalDEF`, `PWS_a039_PvUnavailable`, `PCH_a032_invLostCurrentControl` and the arc-fault detector's codes (`PWS_a010`, `a011`, `a022`, `a023`, `a026`, `a067`, `a068`, `a083`, `a088`). Tesla doesn't say what they mean, so the descriptions only restate the codes; all are notices except `PWS_a010_AfciFault`, a warning ([Alerts](docs/alerts.md); #49, thanks [@shaggyblue](https://github.com/shaggyblue)).
 - Alerts: the gateway's own alerts no longer clear and start again when one reading comes without them, as seen once right after a settings change. They clear when the next reading agrees.
 - A fast poll the gateway doesn't answer, as happens for a moment after a settings change now and then, keeps the last readings instead of showing them as unknown; the next miss still fails the update. It counts as a failed read on **Setup health**.
 

@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "Een geheugenmigratie in de Powerwall is niet afgerond (gezien na een firmware-update)",
         "solarchargeonlylimited": "Er is om laden gevraagd, maar op dit moment mag alleen zonne-energie de batterij laden",
         "rampratelimited": "Hoe snel het vermogen mag veranderen wordt begrensd (vaak gezien tijdens het laden)",
-        "pws_a007_mcipvirrationalabc": "De Powerwall vond de metingen van zijn zonne-ingangen (A–C) onwaarschijnlijk (gezien rond zonsopgang)"
+        "pws_a007_mcipvirrationalabc": "De Powerwall vond de metingen van zijn zonne-ingangen (A–C) onwaarschijnlijk (gezien rond zonsopgang)",
+        "pws_a008_mcipvirrationaldef": "De Powerwall vond de metingen van zijn zonne-ingangen (D–F) onwaarschijnlijk",
+        "pws_a039_pvunavailable": "De Powerwall meldde zijn zonne-ingangen als niet beschikbaar (enkele seconden gezien)",
+        "pch_a032_invlostcurrentcontrol": "De omvormer van de Powerwall meldde dat hij de controle over zijn stroom verloor",
+        "pws_a088_afcisvmbaselinearc": "De vlamboogdetectie van de Powerwall meldde een vlamboog in haar referentiemeting",
+        "pws_a083_afcisvmtriggered": "De vlamboogdetectie van de Powerwall is geactiveerd",
+        "pws_a067_afciearlywarning": "De vlamboogdetectie van de Powerwall gaf een vroege waarschuwing",
+        "pws_a068_afcilatewarning": "De vlamboogdetectie van de Powerwall gaf een late waarschuwing",
+        "pws_a011_afcifaultdata1": "Detailgegevens van de vlamboogdetectie van de Powerwall (gezien samen met andere vlamboogmeldingen)",
+        "pws_a022_afcifaultdata2": "Detailgegevens van de vlamboogdetectie van de Powerwall (gezien samen met andere vlamboogmeldingen)",
+        "pws_a023_afcifaultdata3": "Detailgegevens van de vlamboogdetectie van de Powerwall (gezien samen met andere vlamboogmeldingen)",
+        "pws_a026_afcifaultdata6": "Detailgegevens van de vlamboogdetectie van de Powerwall (gezien samen met andere vlamboogmeldingen)",
+        "pws_a010_afcifault": "De vlamboogdetectie van de Powerwall meldde een fout"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Geheugenmigratie niet afgerond",
         "solarchargeonlylimited": "Laden beperkt tot zonne-energie",
         "rampratelimited": "Vermogensramp begrensd",
-        "pws_a007_mcipvirrationalabc": "Zonnemetingen onwaarschijnlijk"
+        "pws_a007_mcipvirrationalabc": "Zonnemetingen onwaarschijnlijk",
+        "pws_a008_mcipvirrationaldef": "Zonnemetingen onwaarschijnlijk (D–F)",
+        "pws_a039_pvunavailable": "Zonne-ingangen niet beschikbaar",
+        "pch_a032_invlostcurrentcontrol": "Omvormer: stroomregeling verloren",
+        "pws_a088_afcisvmbaselinearc": "Vlamboog in referentiemeting",
+        "pws_a083_afcisvmtriggered": "Vlamboogdetectie geactiveerd",
+        "pws_a067_afciearlywarning": "Vlamboog: vroege waarschuwing",
+        "pws_a068_afcilatewarning": "Vlamboog: late waarschuwing",
+        "pws_a011_afcifaultdata1": "Vlambooggegevens 1",
+        "pws_a022_afcifaultdata2": "Vlambooggegevens 2",
+        "pws_a023_afcifaultdata3": "Vlambooggegevens 3",
+        "pws_a026_afcifaultdata6": "Vlambooggegevens 6",
+        "pws_a010_afcifault": "Fout in vlamboogdetectie"
       }
     },
     "logbook": {

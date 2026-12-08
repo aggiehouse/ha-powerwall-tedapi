@@ -98,6 +98,17 @@ Now and then the Powerwall calibrates its battery's charge level. It runs the ba
 | `BMS_a083_Nvram_Filecache` | notice | Battery data cache problem | Battery management reported a problem with its stored-data cache (seen after a firmware update) |
 | `PWS_a091_NvmmMigrateStuck` | notice | Memory migration unfinished | A memory migration in the Powerwall hasn't finished (seen after a firmware update) |
 | `PWS_a007_MciPvIrrationalABC` | notice | Solar readings implausible | The Powerwall found its solar input readings (A–C) implausible (seen around sunrise) |
+| `PWS_a008_MciPvIrrationalDEF` | notice | Solar readings implausible (D–F) | The Powerwall found its solar input readings (D–F) implausible |
+| `PWS_a039_PvUnavailable` | notice | Solar inputs unavailable | The Powerwall reported its solar inputs as unavailable (seen for a few seconds) |
+| `PCH_a032_invLostCurrentControl` | notice | Inverter lost current control | The Powerwall's inverter reported that it lost control of its current |
+| `PWS_a088_AfciSvmBaselineArc` | notice | Arc-fault baseline arc | The Powerwall's arc-fault detector reported an arc in its baseline measurement |
+| `PWS_a083_AfciSvmTriggered` | notice | Arc-fault detector triggered | The Powerwall's arc-fault detector was triggered |
+| `PWS_a067_AfciEarlyWarning` | notice | Arc-fault early warning | The Powerwall's arc-fault detector raised an early warning |
+| `PWS_a068_AfciLateWarning` | notice | Arc-fault late warning | The Powerwall's arc-fault detector raised a late warning |
+| `PWS_a011_AfciFaultData1` | notice | Arc-fault data 1 | Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts) |
+| `PWS_a022_AfciFaultData2` | notice | Arc-fault data 2 | Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts) |
+| `PWS_a023_AfciFaultData3` | notice | Arc-fault data 3 | Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts) |
+| `PWS_a026_AfciFaultData6` | notice | Arc-fault data 6 | Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts) |
 | `IslandChecksFailed` | warning | Backup check failed | Backup readiness check failed (normal for a few minutes when the battery fills or after a restart) |
 | `BatteryComms` | warning | Battery comms lost | The gateway can't communicate with a battery |
 | `PVInverterComms` | warning | Solar inverter comms lost | Lost communication with the solar inverter |
@@ -108,6 +119,7 @@ Now and then the Powerwall calibrates its battery's charge level. It runs the ba
 | `PCH_a055_pwsDisabledDcdcEnableLine` | warning | DC-DC converter disabled | Battery DC-DC converter is disabled |
 | `PWS_a014_HvpNotActive` | warning | Battery controller inactive | Battery high-voltage controller is not active |
 | `PWS_a021_HvpMia` | warning | Battery controller not responding | Battery high-voltage controller is not responding |
+| `PWS_a010_AfciFault` | warning | Arc-fault detector fault | The Powerwall's arc-fault detector reported a fault |
 | `BAGGR_a005_NumBatteriesExpectedMismatch` | warning | Battery packs missing | Fewer battery packs found than expected |
 | `BMS_a037_SW_NVRAM_Config_Error` | warning | Battery settings error | Battery management settings could not be read |
 | `BatteryFault` | fault | Battery fault | Battery fault |

@@ -1541,7 +1541,19 @@
         "pws_a091_nvmmmigratestuck": "Migracja pamięci w Powerwallu się nie zakończyła (zaobserwowane po aktualizacji oprogramowania)",
         "solarchargeonlylimited": "Zażądano ładowania, ale w tej chwili baterię może ładować tylko fotowoltaika",
         "rampratelimited": "Szybkość zmiany mocy jest ograniczana (widoczne często podczas ładowania)",
-        "pws_a007_mcipvirrationalabc": "Powerwall uznał odczyty swoich wejść solarnych (A–C) za nieprawdopodobne (widoczne o wschodzie słońca)"
+        "pws_a007_mcipvirrationalabc": "Powerwall uznał odczyty swoich wejść solarnych (A–C) za nieprawdopodobne (widoczne o wschodzie słońca)",
+        "pws_a008_mcipvirrationaldef": "Powerwall uznał odczyty swoich wejść solarnych (D–F) za nieprawdopodobne",
+        "pws_a039_pvunavailable": "Powerwall zgłosił swoje wejścia solarne jako niedostępne (widoczne przez kilka sekund)",
+        "pch_a032_invlostcurrentcontrol": "Falownik Powerwalla zgłosił utratę kontroli nad swoim prądem",
+        "pws_a088_afcisvmbaselinearc": "Detektor łuku elektrycznego Powerwalla zgłosił łuk w pomiarze odniesienia",
+        "pws_a083_afcisvmtriggered": "Detektor łuku elektrycznego Powerwalla zadziałał",
+        "pws_a067_afciearlywarning": "Detektor łuku elektrycznego Powerwalla zgłosił wczesne ostrzeżenie",
+        "pws_a068_afcilatewarning": "Detektor łuku elektrycznego Powerwalla zgłosił późne ostrzeżenie",
+        "pws_a011_afcifaultdata1": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
+        "pws_a022_afcifaultdata2": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
+        "pws_a023_afcifaultdata3": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
+        "pws_a026_afcifaultdata6": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
+        "pws_a010_afcifault": "Detektor łuku elektrycznego Powerwalla zgłosił usterkę"
       }
     },
     "alert_short": {
@@ -1587,7 +1599,19 @@
         "pws_a091_nvmmmigratestuck": "Niezakończona migracja pamięci",
         "solarchargeonlylimited": "Ładowanie ograniczone do PV",
         "rampratelimited": "Ograniczona rampa mocy",
-        "pws_a007_mcipvirrationalabc": "Nieprawdopodobne odczyty solarne"
+        "pws_a007_mcipvirrationalabc": "Nieprawdopodobne odczyty solarne",
+        "pws_a008_mcipvirrationaldef": "Nieprawdopodobne odczyty solarne (D–F)",
+        "pws_a039_pvunavailable": "Wejścia solarne niedostępne",
+        "pch_a032_invlostcurrentcontrol": "Falownik: utrata kontroli prądu",
+        "pws_a088_afcisvmbaselinearc": "Łuk w pomiarze odniesienia",
+        "pws_a083_afcisvmtriggered": "Detektor łuku zadziałał",
+        "pws_a067_afciearlywarning": "Łuk elektryczny: wczesne ostrzeżenie",
+        "pws_a068_afcilatewarning": "Łuk elektryczny: późne ostrzeżenie",
+        "pws_a011_afcifaultdata1": "Dane łuku elektrycznego 1",
+        "pws_a022_afcifaultdata2": "Dane łuku elektrycznego 2",
+        "pws_a023_afcifaultdata3": "Dane łuku elektrycznego 3",
+        "pws_a026_afcifaultdata6": "Dane łuku elektrycznego 6",
+        "pws_a010_afcifault": "Usterka detektora łuku"
       }
     },
     "logbook": {

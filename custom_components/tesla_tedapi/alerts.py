@@ -25,6 +25,9 @@ PROBLEM_SEVERITIES = (SEVERITY_WARNING, SEVERITY_FAULT)
 # restarts and the On/Off switch raise many of them for a few minutes.
 PROBLEM_AFTER = timedelta(minutes=10)
 
+# One text for the arc-fault detector's numbered data codes (#49).
+_ARC_FAULT_DATA = "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)"
+
 CATALOGUE: dict[str, tuple[str, str]] = {
     # Status
     "SystemConnectedToGrid": (SEVERITY_STATUS, "Connected to the grid"),
@@ -109,6 +112,30 @@ CATALOGUE: dict[str, tuple[str, str]] = {
         SEVERITY_NOTICE,
         "The Powerwall found its solar input readings (A–C) implausible (seen around sunrise)",
     ),
+    # On a Powerwall 3 with an Expansion Pack on firmware 26.42.1 and 26.42.2
+    # (#49). Tesla doesn't say what they mean: the descriptions only restate
+    # the codes. The arc-fault (AFCI) codes came as one cluster, for up to
+    # 10 minutes; PWS_a088 also on its own.
+    "PWS_a008_MciPvIrrationalDEF": (SEVERITY_NOTICE, "The Powerwall found its solar input readings (D–F) implausible"),
+    "PWS_a039_PvUnavailable": (
+        SEVERITY_NOTICE,
+        "The Powerwall reported its solar inputs as unavailable (seen for a few seconds)",
+    ),
+    "PCH_a032_invLostCurrentControl": (
+        SEVERITY_NOTICE,
+        "The Powerwall's inverter reported that it lost control of its current",
+    ),
+    "PWS_a088_AfciSvmBaselineArc": (
+        SEVERITY_NOTICE,
+        "The Powerwall's arc-fault detector reported an arc in its baseline measurement",
+    ),
+    "PWS_a083_AfciSvmTriggered": (SEVERITY_NOTICE, "The Powerwall's arc-fault detector was triggered"),
+    "PWS_a067_AfciEarlyWarning": (SEVERITY_NOTICE, "The Powerwall's arc-fault detector raised an early warning"),
+    "PWS_a068_AfciLateWarning": (SEVERITY_NOTICE, "The Powerwall's arc-fault detector raised a late warning"),
+    "PWS_a011_AfciFaultData1": (SEVERITY_NOTICE, _ARC_FAULT_DATA),
+    "PWS_a022_AfciFaultData2": (SEVERITY_NOTICE, _ARC_FAULT_DATA),
+    "PWS_a023_AfciFaultData3": (SEVERITY_NOTICE, _ARC_FAULT_DATA),
+    "PWS_a026_AfciFaultData6": (SEVERITY_NOTICE, _ARC_FAULT_DATA),
     # Warnings: expected during restarts or switch toggles, a problem if they last
     "IslandChecksFailed": (
         SEVERITY_WARNING,
@@ -123,6 +150,9 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "PCH_a055_pwsDisabledDcdcEnableLine": (SEVERITY_WARNING, "Battery DC-DC converter is disabled"),
     "PWS_a014_HvpNotActive": (SEVERITY_WARNING, "Battery high-voltage controller is not active"),
     "PWS_a021_HvpMia": (SEVERITY_WARNING, "Battery high-voltage controller is not responding"),
+    # With the arc-fault notices above (#49). A fault by its name, so a
+    # warning: a problem if it lasts.
+    "PWS_a010_AfciFault": (SEVERITY_WARNING, "The Powerwall's arc-fault detector reported a fault"),
     "BAGGR_a005_NumBatteriesExpectedMismatch": (SEVERITY_WARNING, "Fewer battery packs found than expected"),
     "BMS_a037_SW_NVRAM_Config_Error": (SEVERITY_WARNING, "Battery management settings could not be read"),
     # Faults
@@ -175,6 +205,18 @@ SHORT: dict[str, str] = {
     "BMS_a083_Nvram_Filecache": "Battery data cache problem",
     "PWS_a091_NvmmMigrateStuck": "Memory migration unfinished",
     "PWS_a007_MciPvIrrationalABC": "Solar readings implausible",
+    "PWS_a008_MciPvIrrationalDEF": "Solar readings implausible (D–F)",
+    "PWS_a039_PvUnavailable": "Solar inputs unavailable",
+    "PCH_a032_invLostCurrentControl": "Inverter lost current control",
+    "PWS_a088_AfciSvmBaselineArc": "Arc-fault baseline arc",
+    "PWS_a083_AfciSvmTriggered": "Arc-fault detector triggered",
+    "PWS_a067_AfciEarlyWarning": "Arc-fault early warning",
+    "PWS_a068_AfciLateWarning": "Arc-fault late warning",
+    "PWS_a011_AfciFaultData1": "Arc-fault data 1",
+    "PWS_a022_AfciFaultData2": "Arc-fault data 2",
+    "PWS_a023_AfciFaultData3": "Arc-fault data 3",
+    "PWS_a026_AfciFaultData6": "Arc-fault data 6",
+    "PWS_a010_AfciFault": "Arc-fault detector fault",
     "PWS_a009_Rsd": "Rapid shutdown active",
     "PWS_a014_HvpFault": "Battery controller fault",
     "PWS_a044_HvpRsdFault": "Rapid-shutdown fault",
