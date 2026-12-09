@@ -24,13 +24,15 @@
           "host": "Gateway-Adresse",
           "gw_pwd": "Gateway-Passwort",
           "wifi_host": "WLAN-Ausweichadresse",
-          "customer_password": "Kundenpasswort (optional)"
+          "customer_password": "Kundenpasswort (optional)",
+          "no_customer_login": "Signierte Verbindung ohne Kundenanmeldung"
         },
         "data_description": {
           "host": "Die Adresse des Gateways in deinem Heimnetz, zum Beispiel `192.168.1.50`. Dein Router zeigt es als `teslapw_…` an.",
           "gw_pwd": "Das ganze Passwort vom QR-Aufkleber in der Abdeckung der Powerwall, in Großbuchstaben. Bei einer Powerwall 3 ist das der Aufkleber in der Powerwall 3 selbst (hinter dem Frontglas, unten links), auch mit einem Backup Gateway 2, dessen eigenes Passwort nicht funktioniert. Kommst du nicht heran, kann dir dein Installateur oder der Tesla-Support das Passwort geben. Bei einem Backup Gateway 1 gib stattdessen das Legacy-Passwort ein, das in der Tesla-One-App festgelegt wurde.",
           "wifi_host": "Optional. Die Hotspot-Adresse der Powerwall (meist `192.168.91.1`) nur eintragen, wenn Home Assistant auch mit dem eigenen `TeslaPW_…`-WLAN der Powerwall verbunden ist; sonst leer lassen. Sie wird über dieselbe signierte Verbindung genutzt, wenn die Heimnetz-Adresse nicht mehr antwortet, und um Folge-Powerwall-3 zu lesen, die die signierte Verbindung im Heimnetz nicht erreicht.",
-          "customer_password": "Nur wenn das Kunden-Login-Passwort des Gateways geändert wurde und nicht mehr zum Aufkleber passt (etwa vom Installateur oder auf der Webseite einer älteren Firmware). Wird für diese Anmeldung unverändert verwendet; leer lassen, um es aus dem Gateway-Passwort abzuleiten."
+          "customer_password": "Nur wenn das Kunden-Login-Passwort des Gateways geändert wurde und nicht mehr zum Aufkleber passt (etwa vom Installateur oder auf der Webseite einer älteren Firmware). Wird für diese Anmeldung unverändert verwendet; leer lassen, um es aus dem Gateway-Passwort abzuleiten.",
+          "no_customer_login": "Für ein Gateway, das sein Passwort hier ablehnt, wenn du das Kundenpasswort nicht hast (manche Gateways nehmen das Standardpasswort nicht mehr an). Die signierte Verbindung verwendet dann nur den Schlüssel und meldet sich nie an; das Feld Kundenpasswort wird ignoriert. Ohne die Anmeldung liefert das Gateway seine Energiezähler nicht: Die Sensoren für Gesamt- und Tagesenergie, die Netzzählerprüfung und der Eigenbedarf der Powerwall werden nicht angelegt."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "Das Gateway hat die Kundenanmeldung abgelehnt, das Kundenpasswort wurde also vermutlich geändert (zum Beispiel vom Installateur). Das eigene WLAN der Powerwall hat das Gateway-Passwort angenommen, das keine Kundenanmeldung braucht, daher kann die Einrichtung mit der Verbindung **Nur WLAN-Passwort** fortfahren. Sie kann alles lesen, aber keine Einstellungen ändern und die Batterie nicht steuern; verknüpfe ein Tesla-Konto, um Einstellungen über die Cloud zu ändern. Home Assistant muss im WLAN `TeslaPW_…` der Powerwall bleiben.\n\nFür eine signierte Verbindung (lokale Steuerung) gib stattdessen das **Kundenpasswort** ein.",
         "menu_options": {
           "wifi": "Mit der Verbindung nur mit WLAN-Passwort fortfahren",
+          "no_login": "Signierte Verbindung ohne Kundenanmeldung verwenden",
           "gateway": "Kundenpasswort eingeben"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "Datei mit privatem RSA-Schlüssel",
           "wifi_host": "WLAN-Ausweichadresse (nur signiert)",
           "customer_password": "Kundenpasswort (optional)",
-          "cloud_only": "Nur die Tesla-Cloud verwenden"
+          "cloud_only": "Nur die Tesla-Cloud verwenden",
+          "no_customer_login": "Signierte Verbindung ohne Kundenanmeldung"
         },
         "data_description": {
           "host": "Die Adresse des Gateways in deinem Heimnetz, zum Beispiel `192.168.1.50`. Dein Router zeigt es als `teslapw_…` an.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Vollständiger Pfad zur Datei mit dem privaten Schlüssel auf dem Home-Assistant-Host, zum Beispiel `/config/tesla_tedapi/tedapi_rsa_private.pem`. Leer lassen für die Verbindung mit WLAN-Passwort (nur lesen).",
           "wifi_host": "Die Adresse des WLAN-Hotspots der Powerwall (meist `192.168.91.1`), genutzt, wenn die Heimnetz-Adresse nicht mehr antwortet. Leer lassen, wenn Home Assistant den Hotspot nicht erreicht. Wird auch genutzt, um Folge-Powerwall-3 zu lesen, die die signierte Verbindung im Heimnetz nicht erreicht.",
           "customer_password": "Nur wenn das Kunden-Login-Passwort des Gateways geändert wurde und nicht mehr zum Aufkleber passt (etwa vom Installateur oder auf der Webseite einer älteren Firmware). Wird für diese Anmeldung unverändert verwendet; leer lassen, um es aus dem Gateway-Passwort abzuleiten.",
-          "cloud_only": "Die lokale Verbindung nicht mehr verwenden. Messwerte und Einstellungen kommen dann über die Tesla-Cloud; Batteriesteuerung, maximales Backup, Inselbetrieb, Meldungen, Energiezähler und Sensoren je Batteriepack funktionieren nicht mehr. Adresse, Passwort und Schlüssel bleiben gespeichert: Zum Zurückwechseln Neu konfigurieren erneut öffnen und das Formular absenden."
+          "cloud_only": "Die lokale Verbindung nicht mehr verwenden. Messwerte und Einstellungen kommen dann über die Tesla-Cloud; Batteriesteuerung, maximales Backup, Inselbetrieb, Meldungen, Energiezähler und Sensoren je Batteriepack funktionieren nicht mehr. Adresse, Passwort und Schlüssel bleiben gespeichert: Zum Zurückwechseln Neu konfigurieren erneut öffnen und das Formular absenden.",
+          "no_customer_login": "Für ein Gateway, das sein Passwort hier ablehnt, wenn du das Kundenpasswort nicht hast (manche Gateways nehmen das Standardpasswort nicht mehr an). Die signierte Verbindung verwendet dann nur den Schlüssel und meldet sich nie an; das Feld Kundenpasswort wird ignoriert. Ohne die Anmeldung liefert das Gateway seine Energiezähler nicht: Die Sensoren für Gesamt- und Tagesenergie, die Netzzählerprüfung und der Eigenbedarf der Powerwall werden nicht angelegt."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (eigene Tesla-Entwickler-App)",
           "teslemetry": "Teslemetry (Zugriffstoken)"
         }
+      },
+      "din": {
+        "title": "Gateway-ID",
+        "description": "Ohne die Kundenanmeldung nennt das Gateway seine ID (DIN) nicht, und die signierte Verbindung braucht sie. Sie besteht aus Teilenummer und Seriennummer des Gateways, verbunden durch zwei Bindestriche, zum Beispiel `1707000-11-J--TG123456789012`. Die Tesla-App und das Typenschild am Gateway (bei einer Powerwall 3: an der Powerwall selbst) zeigen beides.",
+        "data": {
+          "din": "Gateway-ID (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla hat diesen Refresh-Token nicht akzeptiert. Er ist vielleicht abgelaufen oder wurde von einer anderen App verwendet: hol dir einen neuen aus deiner Token-App. Der Anmeldelink ist unverändert.",
       "invalid_callback": "Das ist keine Anmeldeadresse vom Link oben. Füge die vollständige Adresse `tesla://auth/callback?code=…` von diesem Link ein (ein älterer Link funktioniert nicht mehr) oder einen Refresh-Token. Der Link ist unverändert.",
       "gateway_locked": "Das Gateway lehnt nach zu vielen Versuchen Anmeldungen ab. Warte etwa 15 Minuten und versuche es dann erneut.",
-      "cloud_only_off_grid": "Die Powerwall ist durch einen hier gestarteten Lauf vom Netz getrennt, und nur die lokale Verbindung kann sie wieder verbinden. Verbinde sie zuerst wieder."
+      "cloud_only_off_grid": "Die Powerwall ist durch einen hier gestarteten Lauf vom Netz getrennt, und nur die lokale Verbindung kann sie wieder verbinden. Verbinde sie zuerst wieder.",
+      "customer_login_required": "Dieses Gateway beantwortet die signierte Verbindung erst nach der Kundenanmeldung. Gehe zurück und gib das Gateway-Passwort ein, und das Kundenpasswort, falls es geändert wurde."
     },
     "abort": {
       "already_configured": "Diese Powerwall ist bereits eingerichtet.",

@@ -24,13 +24,15 @@
           "host": "Gateway address",
           "gw_pwd": "Gateway password",
           "wifi_host": "Wi-Fi fallback address",
-          "customer_password": "Customer password (optional)"
+          "customer_password": "Customer password (optional)",
+          "no_customer_login": "Signed connection without the customer login"
         },
         "data_description": {
           "host": "The gateway's address on your home network, for example `192.168.1.50`. Your router lists it as `teslapw_…`.",
           "gw_pwd": "The whole password on the QR sticker inside the Powerwall's cover, in upper case. For a Powerwall 3 that's the sticker inside the Powerwall 3 itself (behind the front glass, lower left), even with a Backup Gateway 2, whose own password won't work. If you can't reach it, your installer or Tesla support can give it to you. On a Backup Gateway 1, enter the Legacy password set in the Tesla One app instead.",
           "wifi_host": "Optional. Enter the Powerwall's Wi-Fi hotspot address (usually `192.168.91.1`) only if Home Assistant is also connected to the Powerwall's own `TeslaPW_…` Wi-Fi; otherwise leave it empty. It's used over the same signed connection when the home-network address stops answering, and to read follower Powerwall 3s, which the signed connection can't reach over the home network.",
-          "customer_password": "Only if the gateway's customer login password was changed and no longer matches the sticker (for example by an installer, or on an older firmware's web page). Used as it is for that login; leave empty to derive it from the gateway password."
+          "customer_password": "Only if the gateway's customer login password was changed and no longer matches the sticker (for example by an installer, or on an older firmware's web page). Used as it is for that login; leave empty to derive it from the gateway password.",
+          "no_customer_login": "For a gateway that refuses its password here when you don't have its customer password (some gateways no longer take the default one). The signed connection then uses the key alone and never logs in; the customer password field is ignored. Without the login the gateway doesn't give its energy counters: the lifetime and daily energy sensors, Grid counter check and Own use energy aren't created."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "The gateway refused its customer login, so its customer password was probably changed (for example by an installer). The Powerwall's own Wi-Fi accepted the gateway password, which needs no customer login, so setup can continue with the **Wi-Fi password** connection. It can read everything but can't change settings or dispatch the battery; link a Tesla account to change settings through the cloud. Home Assistant has to stay on the Powerwall's `TeslaPW_…` Wi-Fi.\n\nTo use a signed connection (local control) instead, enter the **Customer password**.",
         "menu_options": {
           "wifi": "Continue with the Wi-Fi password connection",
+          "no_login": "Use a signed connection without the customer login",
           "gateway": "Enter the customer password"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "RSA private key file",
           "wifi_host": "Wi-Fi fallback address (signed only)",
           "customer_password": "Customer password (optional)",
-          "cloud_only": "Use Tesla's cloud only"
+          "cloud_only": "Use Tesla's cloud only",
+          "no_customer_login": "Signed connection without the customer login"
         },
         "data_description": {
           "host": "The gateway's address on your home network, for example `192.168.1.50`. Your router lists it as `teslapw_…`.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Full path to the private key file on the Home Assistant host, for example `/config/tesla_tedapi/tedapi_rsa_private.pem`. Leave empty to use the Wi-Fi password connection (read only).",
           "wifi_host": "The Powerwall's Wi-Fi hotspot address (usually `192.168.91.1`), used when the home-network address stops answering. Leave empty if Home Assistant can't reach the hotspot. Also used to read follower Powerwall 3s, which the signed connection can't reach over the home network.",
           "customer_password": "Only if the gateway's customer login password was changed and no longer matches the sticker (for example by an installer, or on an older firmware's web page). Used as it is for that login; leave empty to derive it from the gateway password.",
-          "cloud_only": "Stop using the local connection. Readings and settings then come through Tesla's cloud; battery dispatch, max backup, off-grid, alerts, energy counters and per-pack sensors stop working. The address, password and key stay saved: to go back, open Reconfigure again and submit the form."
+          "cloud_only": "Stop using the local connection. Readings and settings then come through Tesla's cloud; battery dispatch, max backup, off-grid, alerts, energy counters and per-pack sensors stop working. The address, password and key stay saved: to go back, open Reconfigure again and submit the form.",
+          "no_customer_login": "For a gateway that refuses its password here when you don't have its customer password (some gateways no longer take the default one). The signed connection then uses the key alone and never logs in; the customer password field is ignored. Without the login the gateway doesn't give its energy counters: the lifetime and daily energy sensors, Grid counter check and Own use energy aren't created."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (your own Tesla developer app)",
           "teslemetry": "Teslemetry (access token)"
         }
+      },
+      "din": {
+        "title": "Gateway ID",
+        "description": "Without the customer login the gateway doesn't tell its ID (DIN), and the signed connection needs it. It is the gateway's part number and serial number joined by two dashes, for example `1707000-11-J--TG123456789012`. The Tesla app and the label on the gateway (for a Powerwall 3: the Powerwall itself) show both.",
+        "data": {
+          "din": "Gateway ID (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla did not accept that refresh token. It may have expired or been used by another app: get a new one from your token app. The sign-in link has not changed.",
       "invalid_callback": "That is not a sign-in address from the link above. Paste the full `tesla://auth/callback?code=…` address from this link (an older link no longer works), or a refresh token. The link has not changed.",
       "gateway_locked": "The gateway is refusing logins after too many attempts. Wait about 15 minutes, then try again.",
-      "cloud_only_off_grid": "The Powerwall is off-grid on a run started here, and only the local connection can reconnect it. Reconnect it first."
+      "cloud_only_off_grid": "The Powerwall is off-grid on a run started here, and only the local connection can reconnect it. Reconnect it first.",
+      "customer_login_required": "This gateway only answers the signed connection after the customer login. Go back and enter the gateway password, and the customer password if it was changed."
     },
     "abort": {
       "already_configured": "This Powerwall is already set up.",

@@ -34,7 +34,7 @@ from . import phases
 from .alerts import LEVELS
 from .cloud import LIVE_READINGS, shown_grid_status
 from .const import CONNECTION_PATHS, DOMAIN, PATH_CLOUD, PATH_NONE
-from .coordinator import TedapiConfigEntry, TedapiCoordinator
+from .coordinator import ENERGY_COUNTERS, TedapiConfigEntry, TedapiCoordinator
 from .daily import day_start
 from .entity import AddConfigEntryEntitiesCallback, TedapiEntity, unit_device
 from .firmware import split_version
@@ -230,6 +230,14 @@ CLOUD_READING_SENSORS = frozenset({
     *LIVE_READINGS, "grid_import_power", "grid_export_power", "battery_discharge_power", "battery_charge_power",
     "battery_energy_remaining", "battery_full_capacity"})
 
+
+# Sensors made from the gateway's lifetime energy counters. The gateway gives
+# those only with the customer login: a signed connection without it (#23)
+# doesn't make them.
+COUNTER_SENSORS = frozenset({
+    *ENERGY_COUNTERS, *(f"{key}_today" for key in ENERGY_COUNTERS),
+    "battery_energy_charged_net", "battery_energy_discharged_net", "grid_counter_check", "own_use_energy",
+    "battery_round_trip_efficiency"})
 
 # The sensors of an entry without a local connection (cloud only): what the
 # cloud's live status gives, and the check of the cloud itself.
@@ -978,7 +986,8 @@ async def async_setup_entry(
     if coordinator.cloud_only:
         async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS if d.key in CLOUD_ONLY_SENSORS)
     else:
-        async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS)
+        async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS
+                           if coordinator.counters_supported or d.key not in COUNTER_SENSORS)
         async_add_entities([ConnectionPathSensor(coordinator)])
         if coordinator.din:
             await _async_remove_unused_inputs(hass, entry, coordinator.din)

@@ -24,13 +24,15 @@
           "host": "Indirizzo del gateway",
           "gw_pwd": "Password del gateway",
           "wifi_host": "Indirizzo Wi-Fi di riserva",
-          "customer_password": "Password cliente (facoltativa)"
+          "customer_password": "Password cliente (facoltativa)",
+          "no_customer_login": "Connessione firmata senza l'accesso cliente"
         },
         "data_description": {
           "host": "L'indirizzo del gateway nella rete di casa, per esempio `192.168.1.50`. Il router lo mostra come `teslapw_…`.",
           "gw_pwd": "La password completa sull'etichetta QR sotto il coperchio della Powerwall, in maiuscolo. Per una Powerwall 3 è l'etichetta all'interno della Powerwall 3 stessa (dietro il vetro frontale, in basso a sinistra), anche con un Backup Gateway 2, la cui password non funziona. Se non riesci a raggiungerla, il tuo installatore o l'assistenza Tesla possono fornirtela. Su un Backup Gateway 1, inserisci invece la password Legacy impostata nell'app Tesla One.",
           "wifi_host": "Facoltativo. Inserisci l'indirizzo dell'hotspot Wi-Fi della Powerwall (di solito `192.168.91.1`) solo se Home Assistant è collegato anche al Wi-Fi `TeslaPW_…` della Powerwall; altrimenti lascia vuoto. Si usa con la stessa connessione firmata quando l'indirizzo della rete di casa smette di rispondere, e per leggere i Powerwall 3 follower, che la connessione firmata non raggiunge dalla rete di casa.",
-          "customer_password": "Solo se la password di accesso cliente del gateway è stata cambiata e non corrisponde più all'etichetta (per esempio dall'installatore o sulla pagina web di un firmware precedente). Usata così com'è per quell'accesso; lascia vuoto per ricavarla dalla password del gateway."
+          "customer_password": "Solo se la password di accesso cliente del gateway è stata cambiata e non corrisponde più all'etichetta (per esempio dall'installatore o sulla pagina web di un firmware precedente). Usata così com'è per quell'accesso; lascia vuoto per ricavarla dalla password del gateway.",
+          "no_customer_login": "Per un gateway che qui rifiuta la sua password quando non hai la password cliente (alcuni gateway non accettano più quella predefinita). La connessione firmata usa allora solo la chiave e non effettua mai l'accesso; il campo della password cliente viene ignorato. Senza l'accesso il gateway non fornisce i suoi contatori di energia: i sensori di energia totale e giornaliera, il controllo del contatore di rete e l'energia usata dal Powerwall non vengono creati."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "Il gateway ha rifiutato l'accesso cliente, quindi la sua password cliente è stata probabilmente cambiata (ad esempio dall'installatore). Il Wi-Fi del Powerwall ha accettato la password del gateway, che non richiede l'accesso cliente, quindi la configurazione può continuare con la connessione **solo password Wi-Fi**. Legge tutto, ma non può cambiare le impostazioni né gestire la batteria; collega un account Tesla per cambiare le impostazioni tramite il cloud. Home Assistant deve restare sul Wi-Fi `TeslaPW_…` del Powerwall.\n\nPer una connessione firmata (controllo locale), inserisci invece la **password cliente**.",
         "menu_options": {
           "wifi": "Continua con la connessione solo password Wi-Fi",
+          "no_login": "Usa una connessione firmata senza l'accesso cliente",
           "gateway": "Inserisci la password cliente"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "File della chiave privata RSA",
           "wifi_host": "Indirizzo Wi-Fi di riserva (solo firmata)",
           "customer_password": "Password cliente (facoltativa)",
-          "cloud_only": "Usa solo il cloud di Tesla"
+          "cloud_only": "Usa solo il cloud di Tesla",
+          "no_customer_login": "Connessione firmata senza l'accesso cliente"
         },
         "data_description": {
           "host": "L'indirizzo del gateway nella rete di casa, per esempio `192.168.1.50`. Il router lo mostra come `teslapw_…`.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Percorso completo del file della chiave privata sull'host di Home Assistant, per esempio `/config/tesla_tedapi/tedapi_rsa_private.pem`. Lascia vuoto per usare la connessione con password Wi-Fi (sola lettura).",
           "wifi_host": "L'indirizzo dell'hotspot Wi-Fi della Powerwall (di solito `192.168.91.1`), usato quando l'indirizzo della rete di casa smette di rispondere. Lascia vuoto se Home Assistant non raggiunge l'hotspot. Serve anche a leggere i Powerwall 3 follower, che la connessione firmata non raggiunge dalla rete di casa.",
           "customer_password": "Solo se la password di accesso cliente del gateway è stata cambiata e non corrisponde più all'etichetta (per esempio dall'installatore o sulla pagina web di un firmware precedente). Usata così com'è per quell'accesso; lascia vuoto per ricavarla dalla password del gateway.",
-          "cloud_only": "Smette di usare la connessione locale. Letture e impostazioni arrivano poi dal cloud di Tesla; il dispacciamento della batteria, il backup massimo, il funzionamento fuori rete, gli avvisi, i contatori di energia e i sensori per batteria smettono di funzionare. Indirizzo, password e chiave restano salvati: per tornare indietro, riapri Riconfigura e invia il modulo."
+          "cloud_only": "Smette di usare la connessione locale. Letture e impostazioni arrivano poi dal cloud di Tesla; il dispacciamento della batteria, il backup massimo, il funzionamento fuori rete, gli avvisi, i contatori di energia e i sensori per batteria smettono di funzionare. Indirizzo, password e chiave restano salvati: per tornare indietro, riapri Riconfigura e invia il modulo.",
+          "no_customer_login": "Per un gateway che qui rifiuta la sua password quando non hai la password cliente (alcuni gateway non accettano più quella predefinita). La connessione firmata usa allora solo la chiave e non effettua mai l'accesso; il campo della password cliente viene ignorato. Senza l'accesso il gateway non fornisce i suoi contatori di energia: i sensori di energia totale e giornaliera, il controllo del contatore di rete e l'energia usata dal Powerwall non vengono creati."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (la tua app sviluppatore Tesla)",
           "teslemetry": "Teslemetry (token di accesso)"
         }
+      },
+      "din": {
+        "title": "ID del gateway",
+        "description": "Senza l'accesso cliente il gateway non comunica il suo ID (DIN), e la connessione firmata ne ha bisogno. È il codice articolo e il numero di serie del gateway uniti da due trattini, ad esempio `1707000-11-J--TG123456789012`. L'app Tesla e l'etichetta del gateway (per un Powerwall 3: il Powerwall stesso) li riportano entrambi.",
+        "data": {
+          "din": "ID del gateway (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla non ha accettato quel refresh token. Potrebbe essere scaduto o usato da un'altra app: ottienine uno nuovo dalla tua app per i token. Il link di accesso non è cambiato.",
       "invalid_callback": "Questo non è un indirizzo di accesso del link qui sopra. Incolla l'indirizzo completo `tesla://auth/callback?code=…` di questo link (un link precedente non funziona più), oppure un refresh token. Il link non è cambiato.",
       "gateway_locked": "Il gateway rifiuta gli accessi dopo troppi tentativi. Attendi circa 15 minuti, poi riprova.",
-      "cloud_only_off_grid": "Il Powerwall è fuori rete per una sessione avviata qui, e solo la connessione locale può ricollegarlo. Ricollegalo prima."
+      "cloud_only_off_grid": "Il Powerwall è fuori rete per una sessione avviata qui, e solo la connessione locale può ricollegarlo. Ricollegalo prima.",
+      "customer_login_required": "Questo gateway risponde alla connessione firmata solo dopo l'accesso cliente. Torna indietro e inserisci la password del gateway, e la password cliente se è stata cambiata."
     },
     "abort": {
       "already_configured": "Questa Powerwall è già configurata.",

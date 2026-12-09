@@ -98,7 +98,7 @@ class GatewayExtras:
 
     def __init__(self, hass: HomeAssistant, *, mode: str, host: str, gw_pwd: str, rsa_key_path: str,
                  full_login: bool = False, wifi_host: str = "", din: str | None = None,
-                 customer_pwd: str = "") -> None:
+                 customer_pwd: str = "", customer_login: bool = True) -> None:
         self.hass = hass
         self.signed_supported = mode == MODE_V1R
         self._host = host
@@ -106,6 +106,7 @@ class GatewayExtras:
         self._rsa_key_path = rsa_key_path
         self._full_login = full_login
         self._customer_pwd = customer_pwd
+        self._customer_login = customer_login
         self._din = din
         # The Gateway Wi-Fi (password) connection: the gateway itself in
         # Wi-Fi mode, else the Wi-Fi fallback or a gateway reached on its
@@ -152,7 +153,8 @@ class GatewayExtras:
                 _LOGGER.warning("The signing key can't be read (%s): network status, registered keys "
                                 "and site limits can't use the signed connection", scrub(err))
                 return None
-            password = self._customer_pwd or (
+            # Without the customer login: the key and the DIN alone.
+            password = None if not self._customer_login else self._customer_pwd or (
                 gateway.customer_password(self._gw_pwd, self._full_login) if self._gw_pwd else None)
             self._signed = TedapiClient.signed(async_get_clientsession(self.hass), self._host, key,
                                                password=password, din=self._din)

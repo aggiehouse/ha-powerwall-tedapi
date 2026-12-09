@@ -41,20 +41,29 @@ def wait_for(hass: HomeAssistant, coro: Any, timeout: float) -> Any:
 
 def local_kwargs(mode: str, host: str, gw_pwd: str, rsa_key_path: str, *,
                  full_login: bool = False, wifi_host: str = "", cache_seconds: int | None = None,
-                 fallback: bool = True, customer_pwd: str = "") -> dict[str, Any]:
+                 fallback: bool = True, customer_pwd: str = "", customer_login: bool = True,
+                 din: str = "") -> dict[str, Any]:
     """Arguments for the local client (LocalPowerwall), for setup's
     connection check and for polling alike.
 
     fallback=False leaves out the Wi-Fi fallback: the connection check must
     answer for the gateway address itself, not for the address the client
-    would fail over to."""
+    would fail over to.
+
+    customer_login=False (signed only): the client never logs in, and is
+    given the gateway's DIN, which it would otherwise log in to ask for.
+    gw_pwd then only reads follower Powerwall 3s over the Powerwall's Wi-Fi."""
+    no_login = mode == MODE_V1R and not customer_login
     kwargs: dict[str, Any] = {
         "host": host,
         # A customer password the owner set is used as it is; a Backup
         # Gateway 1 logs in with the full password; otherwise the client
         # uses the last 5 characters of gw_pwd.
-        "password": (customer_pwd or (gw_pwd if full_login else "")) if mode == MODE_V1R else "",
+        "password": (customer_pwd or (gw_pwd if full_login else "")) if mode == MODE_V1R and not no_login else "",
     }
+    if no_login:
+        kwargs["customer_login"] = False
+        kwargs["din"] = din
     if cache_seconds is not None:
         kwargs["cache_seconds"] = cache_seconds
     if gw_pwd or mode != MODE_V1R:

@@ -88,6 +88,9 @@ class FakePowerwall:
     v1r_flags: dict[str, bool] | None = None
     # The gateway config's battery_blocks (several Powerwall 3s).
     battery_blocks: list[dict] = []
+    # A gateway that answers a signed connection without the customer login
+    # with "log in first" (aiopytedapi 0.3.2).
+    login_required = False
     # on_grid_solar_curtailment_enabled: kept in site_info only while on.
     curtailment = False
     config_writes_ok = True
@@ -104,7 +107,11 @@ class FakePowerwall:
     def __init__(self, host: str = "", cloudmode: bool = False, **kwargs: Any) -> None:
         self.kwargs = {"host": host, "cloudmode": cloudmode, **kwargs}
         self.mode = "cloud" if cloudmode else "local"
-        if not cloudmode and kwargs.get("rsa_key_path") and not (kwargs.get("password") or kwargs.get("gw_pwd")):
+        no_login = kwargs.get("customer_login") is False
+        if no_login and (kwargs.get("password") or not kwargs.get("din")):
+            raise ValueError("customer_login=False takes the DIN and no customer password")
+        if (not cloudmode and kwargs.get("rsa_key_path") and not no_login
+                and not (kwargs.get("password") or kwargs.get("gw_pwd"))):
             raise ValueError("the signed connection needs the customer password or the gateway Wi-Fi password")
         self.client = SimpleNamespace(tedapi=SimpleNamespace(get_config=self._config,
                                                              _write_config=self._write_config),
@@ -349,10 +356,11 @@ class FakeLibraryPowerwall:
     def lan_failed(self) -> bool:
         return self.fake.client.tedapi.lan_failed
 
-    @staticmethod
-    def _refuse_key() -> None:
-        from aiopytedapi import KeyNotAuthorizedError, KeyPendingVerificationError
+    def _refuse_key(self) -> None:
+        from aiopytedapi import CustomerLoginRequiredError, KeyNotAuthorizedError, KeyPendingVerificationError
 
+        if FakePowerwall.login_required and self.fake.kwargs.get("customer_login") is False:
+            raise CustomerLoginRequiredError("the gateway asked for the customer login (HTTP 403)")
         flags = FakePowerwall.v1r_flags or {}
         if flags.get("pending_verification"):
             raise KeyPendingVerificationError("the key is registered but not verified yet", "fingerprint")
@@ -516,6 +524,7 @@ def fake_powerwall():
     FakePowerwall.extra_packs = {}
     FakePowerwall.v1r_flags = None
     FakePowerwall.battery_blocks = []
+    FakePowerwall.login_required = False
     FakePowerwall.curtailment = False
     FakePowerwall.config_writes_ok = True
     FakePowerwall.grid = "UP"

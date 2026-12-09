@@ -89,6 +89,11 @@ CONF_FULL_PASSWORD_LOGIN = "full_password_login"
 # sticker password (an owner or installer changed it). Empty: derived from the
 # sticker password (its last 5 characters, or all of it).
 CONF_CUSTOMER_PASSWORD = "customer_password"
+# False: the signed connection never logs in as the customer (2.10.0, #23),
+# for a gateway that refuses the login. It then runs on the key and the
+# gateway's DIN alone, and the gateway doesn't give its energy counters.
+# Not saved while the login is used.
+CONF_CUSTOMER_LOGIN = "customer_login"
 # Cloud backups: a Tesla account signed in here (Owner API), or a Fleet API
 # sign-in made here (Tesla Fleet with the user's own developer app, or
 # Teslemetry).

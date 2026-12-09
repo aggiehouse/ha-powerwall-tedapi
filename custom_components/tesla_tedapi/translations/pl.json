@@ -24,13 +24,15 @@
           "host": "Adres bramy",
           "gw_pwd": "Hasło bramy",
           "wifi_host": "Zapasowy adres Wi-Fi",
-          "customer_password": "Hasło klienta (opcjonalne)"
+          "customer_password": "Hasło klienta (opcjonalne)",
+          "no_customer_login": "Połączenie podpisane bez logowania klienta"
         },
         "data_description": {
           "host": "Adres bramy w sieci domowej, na przykład `192.168.1.50`. Router pokazuje go jako `teslapw_…`.",
           "gw_pwd": "Całe hasło z naklejki QR pod pokrywą Powerwall, wielkimi literami. W Powerwall 3 to naklejka wewnątrz samej Powerwall 3 (za przednią szybą, na dole po lewej), także z Backup Gateway 2, którego własne hasło nie zadziała. Jeśli nie masz do niej dostępu, hasło może podać instalator lub wsparcie Tesli. W przypadku Backup Gateway 1 wpisz zamiast tego hasło Legacy ustawione w aplikacji Tesla One.",
           "wifi_host": "Opcjonalne. Wpisz adres hotspotu Wi-Fi Powerwall (zwykle `192.168.91.1`) tylko wtedy, gdy Home Assistant jest też połączony z własną siecią `TeslaPW_…` Powerwall; w przeciwnym razie zostaw puste. Jest używany przez to samo podpisane połączenie, gdy adres w sieci domowej przestaje odpowiadać, oraz do odczytu podrzędnych Powerwall 3, których połączenie podpisane nie osiąga przez sieć domową.",
-          "customer_password": "Tylko jeśli hasło logowania klienta bramy zostało zmienione i nie pasuje już do naklejki (na przykład przez instalatora lub na stronie internetowej starszego oprogramowania). Używane bez zmian do tego logowania; pozostaw puste, aby wyliczyć je z hasła bramy."
+          "customer_password": "Tylko jeśli hasło logowania klienta bramy zostało zmienione i nie pasuje już do naklejki (na przykład przez instalatora lub na stronie internetowej starszego oprogramowania). Używane bez zmian do tego logowania; pozostaw puste, aby wyliczyć je z hasła bramy.",
+          "no_customer_login": "Dla bramy, która odrzuca tutaj swoje hasło, gdy nie masz hasła klienta (niektóre bramy nie przyjmują już domyślnego). Połączenie podpisane używa wtedy samego klucza i nigdy się nie loguje; pole hasła klienta jest ignorowane. Bez logowania brama nie podaje swoich liczników energii: czujniki energii całkowitej i dziennej, kontrola licznika sieci oraz energia zużyta przez Powerwall nie są tworzone."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "Brama odrzuciła logowanie klienta, więc jej hasło klienta zostało prawdopodobnie zmienione (na przykład przez instalatora). Własna sieć Wi-Fi Powerwalla przyjęła hasło bramy, które nie wymaga logowania klienta, więc konfiguracja może kontynuować z połączeniem **tylko hasło Wi-Fi**. Odczytuje ono wszystko, ale nie może zmieniać ustawień ani sterować baterią; połącz konto Tesla, aby zmieniać ustawienia przez chmurę. Home Assistant musi pozostać w sieci Wi-Fi `TeslaPW_…` Powerwalla.\n\nAby zamiast tego użyć połączenia podpisanego (sterowanie lokalne), wpisz **hasło klienta**.",
         "menu_options": {
           "wifi": "Kontynuuj z połączeniem tylko z hasłem Wi-Fi",
+          "no_login": "Użyj połączenia podpisanego bez logowania klienta",
           "gateway": "Wpisz hasło klienta"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "Plik klucza prywatnego RSA",
           "wifi_host": "Zapasowy adres Wi-Fi (tylko podpisane)",
           "customer_password": "Hasło klienta (opcjonalne)",
-          "cloud_only": "Używaj tylko chmury Tesli"
+          "cloud_only": "Używaj tylko chmury Tesli",
+          "no_customer_login": "Połączenie podpisane bez logowania klienta"
         },
         "data_description": {
           "host": "Adres bramy w sieci domowej, na przykład `192.168.1.50`. Router pokazuje go jako `teslapw_…`.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Pełna ścieżka do pliku klucza prywatnego na hoście Home Assistant, na przykład `/config/tesla_tedapi/tedapi_rsa_private.pem`. Zostaw puste, aby użyć połączenia hasłem Wi-Fi (tylko odczyt).",
           "wifi_host": "Adres hotspotu Wi-Fi Powerwall (zwykle `192.168.91.1`), używany, gdy adres w sieci domowej przestaje odpowiadać. Zostaw puste, jeśli Home Assistant nie ma dostępu do hotspotu. Służy też do odczytu podrzędnych Powerwall 3, których połączenie podpisane nie osiąga przez sieć domową.",
           "customer_password": "Tylko jeśli hasło logowania klienta bramy zostało zmienione i nie pasuje już do naklejki (na przykład przez instalatora lub na stronie internetowej starszego oprogramowania). Używane bez zmian do tego logowania; pozostaw puste, aby wyliczyć je z hasła bramy.",
-          "cloud_only": "Przestaje używać połączenia lokalnego. Odczyty i ustawienia przychodzą wtedy przez chmurę Tesli; sterowanie baterią, maksymalna rezerwa, praca poza siecią, alerty, liczniki energii i czujniki poszczególnych baterii przestają działać. Adres, hasło i klucz pozostają zapisane: aby wrócić, otwórz ponownie Zmień konfigurację i wyślij formularz."
+          "cloud_only": "Przestaje używać połączenia lokalnego. Odczyty i ustawienia przychodzą wtedy przez chmurę Tesli; sterowanie baterią, maksymalna rezerwa, praca poza siecią, alerty, liczniki energii i czujniki poszczególnych baterii przestają działać. Adres, hasło i klucz pozostają zapisane: aby wrócić, otwórz ponownie Zmień konfigurację i wyślij formularz.",
+          "no_customer_login": "Dla bramy, która odrzuca tutaj swoje hasło, gdy nie masz hasła klienta (niektóre bramy nie przyjmują już domyślnego). Połączenie podpisane używa wtedy samego klucza i nigdy się nie loguje; pole hasła klienta jest ignorowane. Bez logowania brama nie podaje swoich liczników energii: czujniki energii całkowitej i dziennej, kontrola licznika sieci oraz energia zużyta przez Powerwall nie są tworzone."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (własna aplikacja deweloperska Tesla)",
           "teslemetry": "Teslemetry (token dostępu)"
         }
+      },
+      "din": {
+        "title": "Identyfikator bramy",
+        "description": "Bez logowania klienta brama nie podaje swojego identyfikatora (DIN), a połączenie podpisane go potrzebuje. To numer części i numer seryjny bramy połączone dwoma myślnikami, na przykład `1707000-11-J--TG123456789012`. Aplikacja Tesla i etykieta na bramie (w Powerwall 3: na samym Powerwallu) pokazują oba.",
+        "data": {
+          "din": "Identyfikator bramy (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla nie przyjęła tego tokenu odświeżania. Mógł wygasnąć albo zostać użyty przez inną aplikację: pobierz nowy z aplikacji do tokenów. Link logowania się nie zmienił.",
       "invalid_callback": "To nie jest adres logowania z linku powyżej. Wklej pełny adres `tesla://auth/callback?code=…` z tego linku (starszy link już nie działa) albo token odświeżania. Link się nie zmienił.",
       "gateway_locked": "Bramka odrzuca logowania po zbyt wielu próbach. Odczekaj około 15 minut i spróbuj ponownie.",
-      "cloud_only_off_grid": "Powerwall jest odłączony od sieci przez sesję uruchomioną tutaj i tylko połączenie lokalne może go ponownie podłączyć. Najpierw podłącz go ponownie."
+      "cloud_only_off_grid": "Powerwall jest odłączony od sieci przez sesję uruchomioną tutaj i tylko połączenie lokalne może go ponownie podłączyć. Najpierw podłącz go ponownie.",
+      "customer_login_required": "Ta brama odpowiada na połączenie podpisane dopiero po logowaniu klienta. Wróć i wpisz hasło bramy oraz hasło klienta, jeśli zostało zmienione."
     },
     "abort": {
       "already_configured": "Ta Powerwall jest już skonfigurowana.",

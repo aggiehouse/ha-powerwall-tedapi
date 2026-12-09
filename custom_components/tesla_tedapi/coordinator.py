@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from aiopytedapi import (
     BatteryInventory,
+    CustomerLoginRequiredError,
     GatewayAuthError,
     KeyNotAuthorizedError,
     NotSupportedError,
@@ -68,6 +69,7 @@ from .const import (
     CLOUD_VERIFY_TIMEOUT_SECONDS,
     CONF_CLOUD_READINGS,
     CONF_CONNECTION_MODE,
+    CONF_CUSTOMER_LOGIN,
     CONF_CUSTOMER_PASSWORD,
     CONF_FLEET_PROVIDER,
     CONF_FLEET_SITE_ID,
@@ -643,6 +645,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._full_login: bool = bool(data.get(CONF_FULL_PASSWORD_LOGIN))
         # A customer password that differs from the sticker (used as is).
         self._customer_pwd: str = data.get(CONF_CUSTOMER_PASSWORD, "")
+        # False: the signed connection never logs in as the customer (#23).
+        self.customer_login: bool = self._conn_mode != MODE_V1R or bool(data.get(CONF_CUSTOMER_LOGIN, True))
         self._rsa_key_path: str = data.get(CONF_RSA_KEY_PATH, "")
         self._host: str = data.get(CONF_HOST, DEFAULT_HOST_WIFI)
         self._wifi_host: str = data.get(CONF_WIFI_HOST, "") or ""
@@ -792,7 +796,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.extras = GatewayExtras(
             hass, mode=self._conn_mode, host=self._host, gw_pwd=self._gw_pwd, rsa_key_path=self._rsa_key_path,
             full_login=self._full_login, wifi_host=self._wifi_host, din=self.din,
-            customer_pwd=self._customer_pwd)
+            customer_pwd=self._customer_pwd, customer_login=self.customer_login)
 
         super().__init__(
             hass,
@@ -893,6 +897,13 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def dispatch_supported(self) -> bool:
         return self._conn_mode == MODE_V1R
 
+    @property
+    def counters_supported(self) -> bool:
+        """Whether the gateway's lifetime energy counters can be read: they
+        come from its classic API, which needs the customer login. Never
+        through the cloud."""
+        return self.customer_login and not self.cloud_only
+
     # ------------------------------------------------------------------
     # Clients (executor)
     # ------------------------------------------------------------------
@@ -906,7 +917,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         pw = LocalPowerwall(self.hass, **local_kwargs(
             self._conn_mode, self._host, self._gw_pwd, self._rsa_key_path,
             full_login=self._full_login, wifi_host=self._wifi_host, customer_pwd=self._customer_pwd,
-            cache_seconds=self._cache_seconds()))
+            cache_seconds=self._cache_seconds(), customer_login=self.customer_login, din=self.din or ""))
         _LOGGER.debug("Local client for %s [%s, tedapi_mode=%s]", self._host, self._conn_mode, pw.tedapi_mode)
         return pw
 
@@ -1974,7 +1985,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # password or key, and nothing is read from it.
                 self._sync_wrong_gateway(True)
             else:
-                await self._async_note_local_failure(key_refused)
+                await self._async_note_local_failure(key_refused, isinstance(err, CustomerLoginRequiredError))
             readonly = (await self.hass.async_add_executor_job(self._fetch_readonly)
                         if self._readonly_wanted() and not wrong else None)
             if readonly is not None:
@@ -2492,11 +2503,17 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # Password / key problems -> reauth; cloud sign-in -> repair
     # ------------------------------------------------------------------
 
-    def _classify_failure(self, key_refused: bool | None = None) -> str:
+    def _classify_failure(self, key_refused: bool | None = None, login_required: bool = False) -> str:
         """Why the signed connection failed: password, key, network, or a
         gateway that answers the login but not the reads (stalled, busy).
         key_refused: whether the client saw the gateway refuse the key; None
-        when there was no client to ask (it couldn't be made)."""
+        when there was no client to ask (it couldn't be made).
+        login_required: the gateway answered a connection without the
+        customer login with "log in first"."""
+        if not self.customer_login:
+            # No login to try. The gateway asking for one counts as a refused
+            # password: entering it (reauthentication) turns the login on.
+            return "password" if login_required else "key" if key_refused else "network"
         if not self._gw_pwd:
             return "password"
         try:
@@ -2549,10 +2566,11 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return PATH_WIFI_PASSWORD
         return PATH_WIFI_FALLBACK if data.get("lan_failed") else PATH_SIGNED
 
-    async def _async_note_local_failure(self, key_refused: bool | None = None) -> None:
+    async def _async_note_local_failure(self, key_refused: bool | None = None,
+                                        login_required: bool = False) -> None:
         if self._conn_mode != MODE_V1R or self._reauth_started:
             return
-        reason = await self.hass.async_add_executor_job(self._classify_failure, key_refused)
+        reason = await self.hass.async_add_executor_job(self._classify_failure, key_refused, login_required)
         self._key_refused_now = reason == "key"
         if reason == "password":
             self._password_refused += 1
@@ -2617,10 +2635,12 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_health(self, data: dict[str, Any]) -> dict[str, Any]:
         checks: dict[str, bool] = {}
         if self._conn_mode == MODE_V1R:
-            checks["password_set"] = bool(self._gw_pwd)
+            if self.customer_login:
+                checks["password_set"] = bool(self._gw_pwd)
             checks["signed_connection"] = data.get("tedapi_mode") == "v1r" or not data.get("local_ok")
         if not self.cloud_only:
             checks["gateway_reachable"] = bool(data.get("local_ok"))
+        if self.counters_supported:
             checks["energy_counters"] = any(v is not None for v in (data.get("energy") or {}).values()) \
                 or not data.get("local_ok")
         token_expires = None

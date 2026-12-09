@@ -24,13 +24,15 @@
           "host": "Gateway-adres",
           "gw_pwd": "Gateway-wachtwoord",
           "wifi_host": "Wifi-terugvaladres",
-          "customer_password": "Klantwachtwoord (optioneel)"
+          "customer_password": "Klantwachtwoord (optioneel)",
+          "no_customer_login": "Ondertekende verbinding zonder de klantaanmelding"
         },
         "data_description": {
           "host": "Het adres van de gateway op je thuisnetwerk, bijvoorbeeld `192.168.1.50`. Je router toont het als `teslapw_…`.",
           "gw_pwd": "Het volledige wachtwoord op de QR-sticker onder de kap van de Powerwall, in hoofdletters. Bij een Powerwall 3 is dat de sticker in de Powerwall 3 zelf (achter het voorglas, linksonder), ook met een Backup Gateway 2, waarvan het eigen wachtwoord niet werkt. Kun je er niet bij, dan kan je installateur of Tesla-support het je geven. Vul bij een Backup Gateway 1 in plaats daarvan het Legacy-wachtwoord in dat in de Tesla One-app is ingesteld.",
           "wifi_host": "Optioneel. Vul het adres van de wifi-hotspot van de Powerwall in (meestal `192.168.91.1`) alleen als Home Assistant ook met de eigen `TeslaPW_…`-wifi van de Powerwall verbonden is; laat het anders leeg. Het wordt via dezelfde ondertekende verbinding gebruikt als het thuisnetwerkadres niet meer antwoordt, en om volg-Powerwall 3's te lezen, die de ondertekende verbinding niet via het thuisnetwerk bereikt.",
-          "customer_password": "Alleen als het klant-inlogwachtwoord van de gateway is gewijzigd en niet meer overeenkomt met de sticker (bijvoorbeeld door een installateur, of op de webpagina van oudere firmware). Wordt zo gebruikt voor die aanmelding; laat leeg om het af te leiden van het gateway-wachtwoord."
+          "customer_password": "Alleen als het klant-inlogwachtwoord van de gateway is gewijzigd en niet meer overeenkomt met de sticker (bijvoorbeeld door een installateur, of op de webpagina van oudere firmware). Wordt zo gebruikt voor die aanmelding; laat leeg om het af te leiden van het gateway-wachtwoord.",
+          "no_customer_login": "Voor een gateway die hier zijn wachtwoord weigert terwijl je het klantwachtwoord niet hebt (sommige gateways accepteren het standaardwachtwoord niet meer). De ondertekende verbinding gebruikt dan alleen de sleutel en meldt zich nooit aan; het veld klantwachtwoord wordt genegeerd. Zonder de aanmelding geeft de gateway zijn energietellers niet: de sensoren voor totale en dagelijkse energie, de netmetercontrole en de energie voor eigen gebruik worden niet aangemaakt."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "De gateway weigerde de klantaanmelding, dus het klantwachtwoord is waarschijnlijk gewijzigd (bijvoorbeeld door een installateur). Het eigen wifi-netwerk van de Powerwall accepteerde het gatewaywachtwoord, dat geen klantaanmelding nodig heeft, dus de installatie kan doorgaan met de verbinding **alleen wifi-wachtwoord**. Die kan alles lezen, maar geen instellingen wijzigen of de batterij aansturen; koppel een Tesla-account om instellingen via de cloud te wijzigen. Home Assistant moet op de wifi `TeslaPW_…` van de Powerwall blijven.\n\nVoor een ondertekende verbinding (lokale bediening) vul je in plaats daarvan het **klantwachtwoord** in.",
         "menu_options": {
           "wifi": "Doorgaan met de verbinding met alleen wifi-wachtwoord",
+          "no_login": "Een ondertekende verbinding zonder de klantaanmelding gebruiken",
           "gateway": "Klantwachtwoord invullen"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "Bestand met private RSA-sleutel",
           "wifi_host": "Wifi-terugvaladres (alleen ondertekend)",
           "customer_password": "Klantwachtwoord (optioneel)",
-          "cloud_only": "Alleen de cloud van Tesla gebruiken"
+          "cloud_only": "Alleen de cloud van Tesla gebruiken",
+          "no_customer_login": "Ondertekende verbinding zonder de klantaanmelding"
         },
         "data_description": {
           "host": "Het adres van de gateway op je thuisnetwerk, bijvoorbeeld `192.168.1.50`. Je router toont het als `teslapw_…`.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Volledig pad naar het bestand met de private sleutel op de Home Assistant-host, bijvoorbeeld `/config/tesla_tedapi/tedapi_rsa_private.pem`. Laat leeg om de verbinding met wifi-wachtwoord te gebruiken (alleen lezen).",
           "wifi_host": "Het adres van de wifi-hotspot van de Powerwall (meestal `192.168.91.1`), gebruikt als het thuisnetwerkadres niet meer antwoordt. Laat leeg als Home Assistant de hotspot niet kan bereiken. Ook gebruikt om volg-Powerwall 3's te lezen, die de ondertekende verbinding niet via het thuisnetwerk bereikt.",
           "customer_password": "Alleen als het klant-inlogwachtwoord van de gateway is gewijzigd en niet meer overeenkomt met de sticker (bijvoorbeeld door een installateur, of op de webpagina van oudere firmware). Wordt zo gebruikt voor die aanmelding; laat leeg om het af te leiden van het gateway-wachtwoord.",
-          "cloud_only": "De lokale verbinding niet meer gebruiken. Metingen en instellingen komen dan via de cloud van Tesla; batterijsturing, maximale back-up, eilandbedrijf, meldingen, energietellers en sensoren per batterij werken niet meer. Adres, wachtwoord en sleutel blijven bewaard: open Opnieuw configureren nog eens en verstuur het formulier om terug te gaan."
+          "cloud_only": "De lokale verbinding niet meer gebruiken. Metingen en instellingen komen dan via de cloud van Tesla; batterijsturing, maximale back-up, eilandbedrijf, meldingen, energietellers en sensoren per batterij werken niet meer. Adres, wachtwoord en sleutel blijven bewaard: open Opnieuw configureren nog eens en verstuur het formulier om terug te gaan.",
+          "no_customer_login": "Voor een gateway die hier zijn wachtwoord weigert terwijl je het klantwachtwoord niet hebt (sommige gateways accepteren het standaardwachtwoord niet meer). De ondertekende verbinding gebruikt dan alleen de sleutel en meldt zich nooit aan; het veld klantwachtwoord wordt genegeerd. Zonder de aanmelding geeft de gateway zijn energietellers niet: de sensoren voor totale en dagelijkse energie, de netmetercontrole en de energie voor eigen gebruik worden niet aangemaakt."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (je eigen Tesla-ontwikkelaarsapp)",
           "teslemetry": "Teslemetry (toegangstoken)"
         }
+      },
+      "din": {
+        "title": "Gateway-ID",
+        "description": "Zonder de klantaanmelding geeft de gateway zijn ID (DIN) niet, en de ondertekende verbinding heeft die nodig. Het is het onderdeelnummer en het serienummer van de gateway, verbonden door twee streepjes, bijvoorbeeld `1707000-11-J--TG123456789012`. De Tesla-app en het label op de gateway (bij een Powerwall 3: de Powerwall zelf) tonen beide.",
+        "data": {
+          "din": "Gateway-ID (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla heeft die refresh-token niet geaccepteerd. Hij is misschien verlopen of door een andere app gebruikt: haal een nieuwe op in je token-app. De aanmeldlink is niet veranderd.",
       "invalid_callback": "Dat is geen aanmeldadres van de link hierboven. Plak het volledige adres `tesla://auth/callback?code=…` van deze link (een oudere link werkt niet meer), of een refresh-token. De link is niet veranderd.",
       "gateway_locked": "De gateway weigert aanmeldingen na te veel pogingen. Wacht ongeveer 15 minuten en probeer het dan opnieuw.",
-      "cloud_only_off_grid": "De Powerwall is van het net door een hier gestarte sessie, en alleen de lokale verbinding kan hem weer aansluiten. Sluit hem eerst weer aan."
+      "cloud_only_off_grid": "De Powerwall is van het net door een hier gestarte sessie, en alleen de lokale verbinding kan hem weer aansluiten. Sluit hem eerst weer aan.",
+      "customer_login_required": "Deze gateway beantwoordt de ondertekende verbinding pas na de klantaanmelding. Ga terug en voer het gatewaywachtwoord in, en het klantwachtwoord als dat is gewijzigd."
     },
     "abort": {
       "already_configured": "Deze Powerwall is al ingesteld.",

@@ -24,13 +24,15 @@
           "host": "Dirección de la pasarela",
           "gw_pwd": "Contraseña de la pasarela",
           "wifi_host": "Dirección Wi-Fi de respaldo",
-          "customer_password": "Contraseña de cliente (opcional)"
+          "customer_password": "Contraseña de cliente (opcional)",
+          "no_customer_login": "Conexión firmada sin el inicio de sesión de cliente"
         },
         "data_description": {
           "host": "La dirección de la pasarela en tu red doméstica, por ejemplo `192.168.1.50`. Tu router la muestra como `teslapw_…`.",
           "gw_pwd": "La contraseña completa de la pegatina QR dentro de la tapa de la Powerwall, en mayúsculas. En una Powerwall 3 es la pegatina dentro de la propia Powerwall 3 (detrás del cristal frontal, abajo a la izquierda), también con un Backup Gateway 2, cuya propia contraseña no sirve. Si no puedes acceder a ella, tu instalador o el soporte de Tesla pueden dártela. En un Backup Gateway 1, introduce en su lugar la contraseña Legacy configurada en la app Tesla One.",
           "wifi_host": "Opcional. Escribe la dirección del punto de acceso Wi-Fi de la Powerwall (normalmente `192.168.91.1`) solo si Home Assistant también está conectado a la red `TeslaPW_…` de la Powerwall; si no, déjalo vacío. Se usa con la misma conexión firmada cuando la dirección de la red doméstica deja de responder, y para leer los Powerwall 3 seguidores, que la conexión firmada no alcanza por la red de casa.",
-          "customer_password": "Solo si la contraseña de inicio de sesión de cliente de la pasarela se cambió y ya no coincide con la etiqueta (por ejemplo, el instalador o en la página web de un firmware antiguo). Se usa tal cual para ese inicio de sesión; déjala vacía para obtenerla de la contraseña de la pasarela."
+          "customer_password": "Solo si la contraseña de inicio de sesión de cliente de la pasarela se cambió y ya no coincide con la etiqueta (por ejemplo, el instalador o en la página web de un firmware antiguo). Se usa tal cual para ese inicio de sesión; déjala vacía para obtenerla de la contraseña de la pasarela.",
+          "no_customer_login": "Para un gateway que rechaza aquí su contraseña cuando no tienes la contraseña de cliente (algunos gateways ya no aceptan la predeterminada). La conexión firmada usa entonces solo la clave y nunca inicia sesión; el campo de contraseña de cliente se ignora. Sin el inicio de sesión el gateway no da sus contadores de energía: no se crean los sensores de energía total y diaria, la comprobación del contador de red ni la energía usada por el Powerwall."
         }
       },
       "access": {
@@ -59,6 +61,7 @@
         "description": "La pasarela rechazó el inicio de sesión de cliente, así que probablemente se cambió su contraseña de cliente (por ejemplo, el instalador). La Wi-Fi propia del Powerwall aceptó la contraseña de la pasarela, que no necesita inicio de sesión de cliente, así que la configuración puede continuar con la conexión **solo contraseña Wi-Fi**. Puede leerlo todo, pero no cambiar ajustes ni gestionar la batería; vincula una cuenta de Tesla para cambiar ajustes a través de la nube. Home Assistant tiene que seguir en la Wi-Fi `TeslaPW_…` del Powerwall.\n\nPara una conexión firmada (control local), introduce en su lugar la **contraseña de cliente**.",
         "menu_options": {
           "wifi": "Continuar con la conexión solo con contraseña Wi-Fi",
+          "no_login": "Usar una conexión firmada sin el inicio de sesión de cliente",
           "gateway": "Introducir la contraseña de cliente"
         }
       },
@@ -159,7 +162,8 @@
           "rsa_key_path": "Archivo de clave privada RSA",
           "wifi_host": "Dirección Wi-Fi de respaldo (solo firmada)",
           "customer_password": "Contraseña de cliente (opcional)",
-          "cloud_only": "Usar solo la nube de Tesla"
+          "cloud_only": "Usar solo la nube de Tesla",
+          "no_customer_login": "Conexión firmada sin el inicio de sesión de cliente"
         },
         "data_description": {
           "host": "La dirección de la pasarela en tu red doméstica, por ejemplo `192.168.1.50`. Tu router la muestra como `teslapw_…`.",
@@ -167,7 +171,8 @@
           "rsa_key_path": "Ruta completa al archivo de clave privada en el equipo de Home Assistant, por ejemplo `/config/tesla_tedapi/tedapi_rsa_private.pem`. Déjalo vacío para usar la conexión con contraseña Wi-Fi (solo lectura).",
           "wifi_host": "La dirección del punto de acceso Wi-Fi de la Powerwall (normalmente `192.168.91.1`), usada cuando la dirección de la red doméstica deja de responder. Déjalo vacío si Home Assistant no puede llegar al punto de acceso. También se usa para leer los Powerwall 3 seguidores, que la conexión firmada no alcanza por la red de casa.",
           "customer_password": "Solo si la contraseña de inicio de sesión de cliente de la pasarela se cambió y ya no coincide con la etiqueta (por ejemplo, el instalador o en la página web de un firmware antiguo). Se usa tal cual para ese inicio de sesión; déjala vacía para obtenerla de la contraseña de la pasarela.",
-          "cloud_only": "Dejar de usar la conexión local. Las lecturas y los ajustes llegan entonces por la nube de Tesla; el despacho de batería, la reserva máxima, el modo aislado, las alertas, los contadores de energía y los sensores por batería dejan de funcionar. La dirección, la contraseña y la clave quedan guardadas: para volver, abre Reconfigurar otra vez y envía el formulario."
+          "cloud_only": "Dejar de usar la conexión local. Las lecturas y los ajustes llegan entonces por la nube de Tesla; el despacho de batería, la reserva máxima, el modo aislado, las alertas, los contadores de energía y los sensores por batería dejan de funcionar. La dirección, la contraseña y la clave quedan guardadas: para volver, abre Reconfigurar otra vez y envía el formulario.",
+          "no_customer_login": "Para un gateway que rechaza aquí su contraseña cuando no tienes la contraseña de cliente (algunos gateways ya no aceptan la predeterminada). La conexión firmada usa entonces solo la clave y nunca inicia sesión; el campo de contraseña de cliente se ignora. Sin el inicio de sesión el gateway no da sus contadores de energía: no se crean los sensores de energía total y diaria, la comprobación del contador de red ni la energía usada por el Powerwall."
         }
       },
       "new_key": {
@@ -215,6 +220,13 @@
           "fleet_oauth": "Tesla Fleet (tu propia app de desarrollador de Tesla)",
           "teslemetry": "Teslemetry (token de acceso)"
         }
+      },
+      "din": {
+        "title": "ID del gateway",
+        "description": "Sin el inicio de sesión de cliente el gateway no dice su ID (DIN), y la conexión firmada lo necesita. Es el número de pieza y el número de serie del gateway unidos por dos guiones, por ejemplo `1707000-11-J--TG123456789012`. La app de Tesla y la etiqueta del gateway (en un Powerwall 3: el propio Powerwall) muestran ambos.",
+        "data": {
+          "din": "ID del gateway (DIN)"
+        }
       }
     },
     "progress": {
@@ -237,7 +249,8 @@
       "invalid_token": "Tesla no aceptó ese token de actualización. Puede que haya caducado o que otra app lo haya usado: consigue uno nuevo en tu app de tokens. El enlace de inicio de sesión no ha cambiado.",
       "invalid_callback": "Esa no es una dirección de inicio de sesión del enlace de arriba. Pega la dirección completa `tesla://auth/callback?code=…` de este enlace (un enlace anterior ya no funciona), o un token de actualización. El enlace no ha cambiado.",
       "gateway_locked": "El gateway rechaza los inicios de sesión tras demasiados intentos. Espera unos 15 minutos y vuelve a intentarlo.",
-      "cloud_only_off_grid": "El Powerwall está aislado de la red por una ejecución iniciada aquí, y solo la conexión local puede reconectarlo. Reconéctalo primero."
+      "cloud_only_off_grid": "El Powerwall está aislado de la red por una ejecución iniciada aquí, y solo la conexión local puede reconectarlo. Reconéctalo primero.",
+      "customer_login_required": "Este gateway solo responde a la conexión firmada después del inicio de sesión de cliente. Vuelve atrás e introduce la contraseña del gateway, y la contraseña de cliente si se cambió."
     },
     "abort": {
       "already_configured": "Esta Powerwall ya está configurada.",
