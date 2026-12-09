@@ -225,7 +225,7 @@ data:
 
 **Response** (optional): `off_grid_run`, `off_grid_since`, `reconnect_at`, `reconnect_below`, `curtailment`, `grid_status`, and the gateway's `response`.
 
-The **Go off-grid** [button](entities.md#buttons) (disabled by default) starts a 60-minute run that reconnects at 30 % battery.
+The **Go off-grid** [button](entities.md#buttons) (disabled by default) starts a 60-minute run that reconnects at 30 % battery, or at the backup reserve if that's higher.
 
 ---
 
@@ -297,7 +297,7 @@ data:
 response_variable: result
 ```
 
-It's refused when there is nothing to import, or when the history was already imported.
+It's refused when there is nothing to import, when the history was already imported, or when the two *(net)* sensors don't exist (a signed connection without the customer login, or cloud only).
 
 See [Migrating](migration.md) for keeping the rest of your Energy dashboard history.
 

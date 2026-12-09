@@ -2,7 +2,9 @@
 
 Ready-to-paste cards. Add a card, choose **Manual** (or **Show code editor**), and paste. Replace the entity IDs if yours differ ([how to find them](README.md#conventions-in-these-pages)).
 
-A complete dashboard with all of these is in [`examples/dashboard.yaml`](../examples/dashboard.yaml).
+A complete dashboard with most of these is in [`examples/dashboard.yaml`](../examples/dashboard.yaml).
+
+The cards assume a local connection with the gateway's energy counters. A [cloud-only](setup.md#d-cloud-only-no-local-connection) entry has the power, battery level, grid status and settings entities only; on a [signed connection without the customer login](setup.md#which-password) the cards under [Today's energy](#todays-energy), **Battery round-trip efficiency** and [What the Powerwall uses itself](#what-the-powerwall-uses-itself) have nothing to show.
 
 - [Battery at a glance](#battery-at-a-glance)
 - [Settings](#settings)
@@ -84,7 +86,7 @@ entities:
 
 ## Action buttons
 
-With a signed connection the integration has three [buttons](entities.md#buttons): **Stop battery dispatch**, **Cancel max backup** and **Reconnect to the grid**. The simplest card lists them, each with a *Press* button:
+With a signed connection the integration has [buttons](entities.md#buttons) for its commands. Three of them end something: **Stop battery dispatch**, **Cancel max backup** and **Reconnect to the grid**. The simplest card lists them, each with a *Press* button:
 
 ```yaml
 type: entities
@@ -95,7 +97,9 @@ entities:
   - button.powerwall_tedapi_reconnect_to_the_grid
 ```
 
-Or as large buttons, each asking for confirmation first. *Max backup 6 h* calls the [action](actions.md#tesla_tedapistart_max_backup), because starting one needs a duration. *Go off-grid* is left out on purpose: run it from an automation with a duration and a battery floor (see [Safety](safety.md)).
+The buttons that start something go in the same way: **Start max backup** (24 hours), **Freeze battery (charge only)** and **(discharge only)**, and **Delay battery calibration**. **Go off-grid** is disabled by default, because one press disconnects the house.
+
+Or as large buttons, each asking for confirmation first. *Max backup 6 h* calls the [action](actions.md#tesla_tedapistart_max_backup), because the **Start max backup** button always runs 24 hours. *Go off-grid* is left out on purpose: enable its button knowingly, or run the action from an automation with your own duration and battery floor (see [Safety](safety.md#going-off-grid)).
 
 ```yaml
 type: grid
@@ -252,7 +256,7 @@ entities:
 
 ### Postpone a calibration
 
-This button shows only while **Battery calibrating** is on, because a [delay](actions.md#tesla_tedapidelay_battery_calibration) can't be undone and the gateway allows only a few. The [Calibration alert](automations.md) blueprint offers the same from a notification.
+This button shows only while **Battery calibrating** is on, because a [delay](actions.md#tesla_tedapidelay_battery_calibration) can't be undone and the gateway allows only a few. The [Calibration alert](automations.md) blueprint offers the same from a notification. The **Delay battery calibration** button is the simpler choice: it postpones by 24 hours and is itself only available while a calibration runs and a delay is left.
 
 ```yaml
 type: conditional

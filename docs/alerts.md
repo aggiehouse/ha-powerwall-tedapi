@@ -2,6 +2,8 @@
 
 The gateway reports status and fault codes such as `SystemConnectedToGrid`, `BackfeedLimited` or `BatteryFault`. Tesla doesn't document them, so the integration has a built-in list that gives each known code a plain-language description (in Home Assistant's language) and a severity. A code it doesn't know is shown by its raw name as a `notice`.
 
+Alerts come from the gateway itself, so a [cloud-only](setup.md#d-cloud-only-no-local-connection) entry has none of the alert entities.
+
 ## Severities
 
 | Severity | Meaning | Do I need to act? |
@@ -65,7 +67,7 @@ Now and then the Powerwall calibrates its battery's charge level. It runs the ba
 - **Battery calibrating** (binary sensor) is on while a calibration runs, and while one postponed in the Tesla app waits. Its attributes say when it started, and when and how the last one ended.
 - The alert is `CalibrationRequested`, a status alert. On a Powerwall 3 it appears as the calibration starts, not ahead of it; some firmware also reports `BatteryCalibration`.
 - The **[Calibration alert](automations.md#blueprints)** blueprint sends a notification with a button to postpone it. The Tesla app can postpone it too.
-- The **Delay battery calibration** button postpones it by 24 hours while **Battery calibrating** is on.
+- The **Delay battery calibration** button postpones it by 24 hours. It's available while **Battery calibrating** is on and a delay is left.
 - Postponing can't be undone, and only a limited number of postponements is allowed: see [`delay_battery_calibration`](actions.md#tesla_tedapidelay_battery_calibration).
 
 ## Known codes
