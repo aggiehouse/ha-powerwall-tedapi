@@ -2,6 +2,7 @@
 
 ## 2.9.1
 
+- Individual Powerwall 2 inverter heatsink temperature diagnostics, when reported by the gateway, with no additional polling ([Entities](docs/entities.md)).
 - **Home Assistant 2026.1 or newer is required** (was 2025.11).
 - **Calibration alert** blueprint: a notification when the Powerwall starts calibrating its battery, with buttons to postpone it or let it run. Needs the Companion app for the buttons and a signed connection to postpone ([Automations](docs/automations.md#blueprints); #42, thanks [@BJReplay](https://github.com/BJReplay) for the idea and the first version).
 - **Battery calibrating** now follows a calibration on a Powerwall 3, which never reports `BatteryCalibration`, and says when it started and how the last one ended ([Alerts](docs/alerts.md#battery-calibration); #42, thanks [@GSV3MiaC](https://github.com/GSV3MiaC)).
