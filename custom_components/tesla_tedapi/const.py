@@ -338,6 +338,8 @@ ATTR_FINGERPRINT = "fingerprint"
 # The longest calibration delay the action sends (hours). The gateway's own
 # limit isn't documented.
 CALIBRATION_DELAY_MAX_HOURS = 168
+# How long the Delay battery calibration button postpones it.
+CALIBRATION_BUTTON_HOURS = 24
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_POWER_WATTS = "power_watts"

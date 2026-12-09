@@ -481,6 +481,9 @@
       },
       "reconnect_grid": {
         "name": "Reconectar à rede"
+      },
+      "delay_calibration": {
+        "name": "Adiar a calibração da bateria"
       }
     },
     "number": {

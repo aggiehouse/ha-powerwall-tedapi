@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import async_capture_events
 from custom_components.tesla_tedapi import button
 from custom_components.tesla_tedapi.const import DOMAIN, EVENT_DISPATCH_ENDED, EVENT_OFF_GRID_ENDED
 
-from .conftest import local
+from .conftest import FakeTedapi, local
 from .test_storm import ACCOUNT, V1R, WIFI, _eid, _refresh, _setup
 
 KEYS = ("stop_dispatch", "cancel_max_backup", "reconnect_grid")
@@ -114,6 +114,60 @@ async def test_buttons_unavailable_without_the_gateway(hass: HomeAssistant, fake
     fake_powerwall.fail_local = False
     await _refresh(hass, entry)
     assert hass.states.get(_eid(hass, "button", "stop_dispatch")).state != STATE_UNAVAILABLE
+
+
+async def _calibration(hass: HomeAssistant, entry, started: str | None, left: int | None = 3) -> None:
+    """What a poll publishes: Battery calibrating (started) and the delays left
+    (None: the firmware doesn't say)."""
+    coordinator = entry.runtime_data.coordinator
+    delay = None if left is None else {"calibration_delays_left": left, "calibration_delay_remaining_seconds": 0,
+                                       "max_calibration_delays": 5}
+    coordinator.async_set_updated_data({
+        **coordinator.data, "calibration": {"started": started, "last_ended": None, "last_end": None},
+        "calibration_delay": delay})
+    await hass.async_block_till_done()
+
+
+async def test_delay_calibration_button(hass: HomeAssistant, fake_powerwall) -> None:
+    """2.10.0: postpones a calibration by 24 hours. A delay can't be taken
+    back, so it can only be pressed while a calibration runs or waits."""
+    entry = await _setup(hass, V1R)
+    entity_id = _eid(hass, "button", "delay_calibration")
+    assert entity_id == "button.powerwall_tedapi_delay_battery_calibration"
+    assert hass.states.get(entity_id).name == "Powerwall TEDAPI Delay battery calibration"
+    # No calibration: not offered, and a press sends nothing.
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    await _press(hass, "delay_calibration")
+    assert not [call for client in FakeTedapi.instances for call in client.calls if call[0] == "delay"]
+
+    await _calibration(hass, entry, "2026-12-09T10:00:00+00:00")
+    assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+    await _press(hass, "delay_calibration")
+    assert [call for client in FakeTedapi.instances for call in client.calls if call[0] == "delay"] == [("delay", 24)]
+    assert hass.states.get(_eid(hass, "sensor", "calibration_delays_left")).state == "2"
+
+    # No delay left: not offered. A firmware that doesn't say how many: offered.
+    await _calibration(hass, entry, "2026-12-09T10:00:00+00:00", left=0)
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    await _calibration(hass, entry, "2026-12-09T10:00:00+00:00", left=None)
+    assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+    # The calibration ended.
+    await _calibration(hass, entry, None)
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+
+
+async def test_delay_calibration_button_says_when_the_firmware_refuses(hass: HomeAssistant, fake_powerwall) -> None:
+    entry = await _setup(hass, V1R)
+    await _calibration(hass, entry, "2026-12-09T10:00:00+00:00", left=None)
+    FakeTedapi.calibration_supported = False
+    with pytest.raises(HomeAssistantError) as err:
+        await _press(hass, "delay_calibration")
+    assert err.value.translation_key == "not_supported_by_firmware"
+
+
+async def test_no_delay_calibration_button_over_wifi(hass: HomeAssistant, fake_powerwall) -> None:
+    await _setup(hass, {**WIFI, **ACCOUNT})
+    assert _eid(hass, "button", "delay_calibration") is None
 
 
 def test_parallel_updates() -> None:

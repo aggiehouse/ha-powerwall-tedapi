@@ -65,6 +65,7 @@ Now and then the Powerwall calibrates its battery's charge level. It runs the ba
 - **Battery calibrating** (binary sensor) is on while a calibration runs, and while one postponed in the Tesla app waits. Its attributes say when it started, and when and how the last one ended.
 - The alert is `CalibrationRequested`, a status alert. On a Powerwall 3 it appears as the calibration starts, not ahead of it; some firmware also reports `BatteryCalibration`.
 - The **[Calibration alert](automations.md#blueprints)** blueprint sends a notification with a button to postpone it. The Tesla app can postpone it too.
+- The **Delay battery calibration** button postpones it by 24 hours while **Battery calibrating** is on.
 - Postponing can't be undone, and only a limited number of postponements is allowed: see [`delay_battery_calibration`](actions.md#tesla_tedapidelay_battery_calibration).
 
 ## Known codes

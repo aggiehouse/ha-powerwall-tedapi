@@ -481,6 +481,9 @@
       },
       "reconnect_grid": {
         "name": "Podłącz ponownie do sieci"
+      },
+      "delay_calibration": {
+        "name": "Odrocz kalibrację baterii"
       }
     },
     "number": {

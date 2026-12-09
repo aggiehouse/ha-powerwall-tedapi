@@ -481,6 +481,9 @@
       },
       "reconnect_grid": {
         "name": "Reconnect to the grid"
+      },
+      "delay_calibration": {
+        "name": "Delay battery calibration"
       }
     },
     "number": {

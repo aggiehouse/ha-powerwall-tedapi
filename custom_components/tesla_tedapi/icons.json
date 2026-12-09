@@ -53,6 +53,9 @@
       },
       "reconnect_grid": {
         "default": "mdi:transmission-tower-import"
+      },
+      "delay_calibration": {
+        "default": "mdi:battery-clock-outline"
       }
     },
     "number": {

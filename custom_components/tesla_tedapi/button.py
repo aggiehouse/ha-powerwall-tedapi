@@ -1,5 +1,6 @@
 """Buttons for the local commands that end something: a battery dispatch, a
-max backup, and an off-grid run (reconnect to the grid).
+max backup, and an off-grid run (reconnect to the grid); and one that
+postpones a battery calibration.
 
 They do what the matching actions do, so they're on dashboards without a
 script. Signed connection only, like those actions. There is deliberately no
@@ -8,10 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
 
+from .const import CALIBRATION_BUTTON_HOURS
 from .coordinator import TedapiConfigEntry, TedapiRuntimeData
 from .entity import AddConfigEntryEntitiesCallback, TedapiEntity
 
@@ -22,6 +25,16 @@ PARALLEL_UPDATES = 1
 @dataclass(frozen=True, kw_only=True)
 class TedapiButtonEntityDescription(ButtonEntityDescription):
     press_fn: Callable[[TedapiRuntimeData], Awaitable[object]]
+    # When it can be pressed, besides a gateway that answers.
+    available_fn: Callable[[dict[str, Any]], bool] = lambda data: True
+
+
+def _can_delay_calibration(data: dict[str, Any]) -> bool:
+    """While a calibration runs or waits (Battery calibrating is on), unless
+    the gateway says no delay is left. Not every firmware says how many are.
+    A delay can't be taken back, so the button isn't offered at other times."""
+    left = (data.get("calibration_delay") or {}).get("calibration_delays_left")
+    return bool((data.get("calibration") or {}).get("started")) and (left is None or left > 0)
 
 
 BUTTONS: tuple[TedapiButtonEntityDescription, ...] = (
@@ -40,6 +53,12 @@ BUTTONS: tuple[TedapiButtonEntityDescription, ...] = (
         key="reconnect_grid",
         translation_key="reconnect_grid",
         press_fn=lambda rt: rt.off_grid.async_reconnect(),  # type: ignore[union-attr]
+    ),
+    TedapiButtonEntityDescription(
+        key="delay_calibration",
+        translation_key="delay_calibration",
+        press_fn=lambda rt: rt.coordinator.async_delay_calibration(CALIBRATION_BUTTON_HOURS),
+        available_fn=_can_delay_calibration,
     ),
 )
 
@@ -67,7 +86,8 @@ class TedapiButton(TedapiEntity, ButtonEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self.data.get("local_ok"))
+        return (super().available and bool(self.data.get("local_ok"))
+                and self.entity_description.available_fn(self.data))
 
     async def async_press(self) -> None:
         await self.entity_description.press_fn(self._runtime)

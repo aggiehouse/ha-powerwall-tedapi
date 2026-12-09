@@ -481,6 +481,9 @@
       },
       "reconnect_grid": {
         "name": "Opnieuw met het net verbinden"
+      },
+      "delay_calibration": {
+        "name": "Batterijkalibratie uitstellen"
       }
     },
     "number": {
