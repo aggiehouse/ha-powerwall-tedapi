@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Congela la batteria (solo scarica)"
+      },
+      "go_off_grid": {
+        "name": "Scollega dalla rete"
       }
     },
     "number": {

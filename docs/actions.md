@@ -225,6 +225,8 @@ data:
 
 **Response** (optional): `off_grid_run`, `off_grid_since`, `reconnect_at`, `reconnect_below`, `curtailment`, `grid_status`, and the gateway's `response`.
 
+The **Go off-grid** [button](entities.md#buttons) (disabled by default) starts a 60-minute run that reconnects at 30 % battery.
+
 ---
 
 ## `tesla_tedapi.reconnect_grid`

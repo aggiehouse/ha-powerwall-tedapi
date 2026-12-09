@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Geler la batterie (décharge seulement)"
+      },
+      "go_off_grid": {
+        "name": "Passer hors réseau"
       }
     },
     "number": {

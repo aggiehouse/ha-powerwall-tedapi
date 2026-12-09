@@ -8,13 +8,14 @@ from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRE
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.tesla_tedapi import button
 from custom_components.tesla_tedapi.const import DOMAIN, EVENT_DISPATCH_ENDED, EVENT_OFF_GRID_ENDED
 
-from .conftest import FakeTedapi, local
+from .conftest import DIN, FakeTedapi, local
 from .test_storm import ACCOUNT, V1R, WIFI, _eid, _refresh, _setup
 
 KEYS = ("stop_dispatch", "cancel_max_backup", "reconnect_grid")
@@ -47,7 +48,7 @@ async def test_entity_ids_match_the_docs(hass: HomeAssistant, fake_powerwall) ->
 
 async def test_no_buttons_over_wifi(hass: HomeAssistant, fake_powerwall) -> None:
     await _setup(hass, {**WIFI, **ACCOUNT})
-    assert all(_eid(hass, "button", key) is None for key in KEYS + NEW_KEYS)
+    assert all(_eid(hass, "button", key) is None for key in (*KEYS, *NEW_KEYS, "go_off_grid"))
 
 
 async def test_stop_dispatch(hass: HomeAssistant, fake_powerwall) -> None:
@@ -150,6 +151,60 @@ async def test_reconnect_grid(hass: HomeAssistant, fake_powerwall) -> None:
     assert [e.data["reason"] for e in ended] == ["requested"]
     grid = hass.states.get(_eid(hass, "binary_sensor", "grid_connected"))
     assert grid.attributes["off_grid_run"] is False
+
+
+async def _enable_go_off_grid(hass: HomeAssistant, entry) -> None:
+    registry = er.async_get(hass)
+    registry.async_update_entity(registry.async_get_entity_id("button", DOMAIN, f"{DIN}_go_off_grid"),
+                                 disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_go_off_grid_button(hass: HomeAssistant, fake_powerwall) -> None:
+    """2.10.0: disabled by default (one press disconnects the house). It
+    reconnects after 60 minutes or at 30 % battery, whichever comes first."""
+    entry = await _setup(hass, V1R)  # battery 50 %, backup reserve 20 %
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("button", DOMAIN, f"{DIN}_go_off_grid")
+    assert entity_id == "button.powerwall_tedapi_go_off_grid"
+    assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entity_id) is None
+
+    await _enable_go_off_grid(hass, entry)
+    assert hass.states.get(entity_id).name == "Powerwall TEDAPI Go off-grid"
+    await _press(hass, "go_off_grid")
+    assert [w for w in local(fake_powerwall).writes if w[0] == "island"] == [("island", 6)]
+    run = entry.runtime_data.off_grid.state
+    assert run.min_soc == 30.0 and (run.ends - run.started).total_seconds() == 60 * 60
+    grid = hass.states.get(_eid(hass, "binary_sensor", "grid_connected"))
+    assert grid.state == "off" and grid.attributes["reconnect_below"] == 30.0
+    # Off-grid now: there is nothing to press until the house is back on the grid.
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(_eid(hass, "button", "reconnect_grid")).state != STATE_UNAVAILABLE
+
+
+async def test_go_off_grid_button_refused_on_a_low_battery(hass: HomeAssistant, fake_powerwall) -> None:
+    entry = await _setup(hass, V1R)
+    await _enable_go_off_grid(hass, entry)
+    fake_powerwall.soe = 33.0  # 29.5 % on the app scale
+    await _refresh(hass, entry)
+    with pytest.raises(HomeAssistantError) as err:
+        await _press(hass, "go_off_grid")
+    assert err.value.translation_key == "off_grid_battery_low"
+    assert err.value.translation_placeholders["limit"] == "30.0"
+    assert not [w for w in local(fake_powerwall).writes if w[0] == "island"]
+
+
+async def test_go_off_grid_button_keeps_above_a_higher_backup_reserve(hass: HomeAssistant, fake_powerwall) -> None:
+    entry = await _setup(hass, V1R)
+    await _enable_go_off_grid(hass, entry)
+    local(fake_powerwall).settings["reserve"] = 60.0  # battery 50 %
+    await _refresh(hass, entry)
+    with pytest.raises(HomeAssistantError) as err:
+        await _press(hass, "go_off_grid")
+    assert err.value.translation_placeholders["limit"] == "60.0"
+    assert not [w for w in local(fake_powerwall).writes if w[0] == "island"]
 
 
 async def test_press_errors_reach_the_user(hass: HomeAssistant, fake_powerwall) -> None:

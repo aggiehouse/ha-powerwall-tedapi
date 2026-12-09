@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Zamroź baterię (tylko rozładowanie)"
+      },
+      "go_off_grid": {
+        "name": "Odłącz od sieci"
       }
     },
     "number": {

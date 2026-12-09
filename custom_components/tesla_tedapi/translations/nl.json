@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Batterij bevriezen (alleen ontladen)"
+      },
+      "go_off_grid": {
+        "name": "Ga off-grid"
       }
     },
     "number": {

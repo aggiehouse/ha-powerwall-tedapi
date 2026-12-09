@@ -293,6 +293,11 @@ EVENT_DISPATCH_ENDED = f"{DOMAIN}_dispatch_ended"
 # Go off-grid: the longest run, how long to wait for the grid contactor to
 # move after a command (it takes about 30 s), and how often to look meanwhile.
 OFF_GRID_MAX_MINUTES = 1440
+# The Go off-grid button: reconnect after this long, or when the battery
+# falls to this level (the backup reserve, if that is higher). A press at
+# or below that level is refused.
+OFF_GRID_BUTTON_MINUTES = 60
+OFF_GRID_BUTTON_MIN_SOC = 30
 CONTACTOR_WAIT_SECONDS = 90
 CONTACTOR_POLL_SECONDS = 5
 # An automatic reconnect that fails is tried again this often.

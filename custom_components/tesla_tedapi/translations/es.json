@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Congelar la batería (solo descargar)"
+      },
+      "go_off_grid": {
+        "name": "Desconectar de la red"
       }
     },
     "number": {

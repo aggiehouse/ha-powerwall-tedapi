@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Freeze battery (discharge only)"
+      },
+      "go_off_grid": {
+        "name": "Go off-grid"
       }
     },
     "number": {

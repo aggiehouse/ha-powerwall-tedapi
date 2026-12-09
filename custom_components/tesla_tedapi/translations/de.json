@@ -493,6 +493,9 @@
       },
       "freeze_discharge_only": {
         "name": "Batterie einfrieren (nur entladen)"
+      },
+      "go_off_grid": {
+        "name": "Netz trennen"
       }
     },
     "number": {

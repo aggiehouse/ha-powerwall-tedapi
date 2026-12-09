@@ -65,6 +65,9 @@
       },
       "freeze_discharge_only": {
         "default": "mdi:battery-arrow-down-outline"
+      },
+      "go_off_grid": {
+        "default": "mdi:transmission-tower-off"
       }
     },
     "number": {
