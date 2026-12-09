@@ -5,17 +5,20 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from custom_components.tesla_tedapi.const import DOMAIN
 from custom_components.tesla_tedapi.coordinator import (
     FOLLOWER_MISSING_POLLS,
+    _battery_units,
     _extract_fans,
     _extract_follower_inverter_temps,
+    _extract_packs,
     _extract_pinv_value,
     _extract_strings,
     _missing_powerwalls,
     _pack_count,
+    battery_inventory,
 )
 from custom_components.tesla_tedapi.diagnostics import async_get_config_entry_diagnostics
 
@@ -25,29 +28,86 @@ from .test_storm import V1R, WIFI, _refresh, _setup
 FOLLOWER = "1707000-11-J--TG9876543210ZZ"
 BLOCKS = [{"vin": DIN, "type": "Powerwall3"}, {"vin": FOLLOWER, "type": "Powerwall3"}]
 FOLLOWER_VITALS = {f"TEPINV--{FOLLOWER}": {"PINV_Fout": 50.0}}
+LEADER_SERIAL = DIN.rsplit("--", 1)[-1]
+FOLLOWER_SERIAL = FOLLOWER.rsplit("--", 1)[-1]
+EXPANSION = "1807000-20-B--TG4444444444XP"
+EXPANSION_SERIAL = EXPANSION.rsplit("--", 1)[-1]
+WITH_EXPANSION = [{**BLOCKS[0], "battery_expansions": [{"din": EXPANSION}]}, BLOCKS[1]]
+
+
+def _inventory(blocks: list):
+    return battery_inventory({"battery_blocks": blocks}, DIN)
 
 
 def test_missing_powerwalls() -> None:
     vitals = {f"TEPINV--{DIN}": {}}
     assert _missing_powerwalls(None, vitals) is None
-    assert _missing_powerwalls({}, vitals) is None
-    assert _missing_powerwalls({"battery_blocks": BLOCKS[:1]}, vitals) is None  # one Powerwall 3
-    assert _missing_powerwalls({"battery_blocks": [*BLOCKS, {"vin": "x--Y", "type": "Powerwall2"}]},
+    assert _missing_powerwalls(battery_inventory({}, DIN), vitals) is None
+    assert _missing_powerwalls(_inventory(BLOCKS[:1]), vitals) is None  # one Powerwall 3
+    assert _missing_powerwalls(_inventory([*BLOCKS, {"vin": "x--Y", "type": "Powerwall2"}]),
                                vitals) == ["TG9876543210ZZ"]
-    assert _missing_powerwalls({"battery_blocks": BLOCKS}, {**vitals, **FOLLOWER_VITALS}) == []
-    assert _missing_powerwalls({"battery_blocks": [*BLOCKS, "junk", {"type": "Powerwall3"}]},
+    assert _missing_powerwalls(_inventory(BLOCKS), {**vitals, **FOLLOWER_VITALS}) == []
+    assert _missing_powerwalls(_inventory([*BLOCKS, "junk", {"type": "Powerwall3"}]),
                                vitals) == ["TG9876543210ZZ"]
     # The vitals read failed (no Powerwall 3 in it at all): not a missing follower.
-    assert _missing_powerwalls({"battery_blocks": BLOCKS}, {}) is None
-    assert _missing_powerwalls({"battery_blocks": BLOCKS}, {"TEPOD--x--y": {}}) is None
+    assert _missing_powerwalls(_inventory(BLOCKS), {}) is None
+    assert _missing_powerwalls(_inventory(BLOCKS), {"TEPOD--x--y": {}}) is None
 
 
 def test_pack_count() -> None:
-    assert _pack_count(None) is None and _pack_count({}) is None
-    assert _pack_count({"battery_blocks": ["junk"]}) is None
+    assert _pack_count(None) is None and _pack_count(battery_inventory({}, DIN)) is None
+    assert _pack_count(_inventory(["junk"])) is None
     blocks = [{"vin": DIN, "type": "Powerwall3", "battery_expansions": [{"din": "1807000-20-B--X1"}, "junk"]},
               {"vin": FOLLOWER, "type": "Powerwall3", "battery_expansions": None}, "junk"]
-    assert _pack_count({"battery_blocks": blocks}) == 3  # leader, its expansion pack, follower
+    assert _pack_count(_inventory(blocks)) == 3  # leader, its expansion pack, follower
+
+
+def test_battery_inventory_gives_each_pack_its_role() -> None:
+    """2.10.0: the gateway's config says what each pack is, and which
+    Powerwall an expansion pack is part of."""
+    assert battery_inventory(None, DIN) is None and _battery_units(None, {}) is None
+    assert battery_inventory({"battery_blocks": 5}, DIN) is None
+    inventory = _inventory(WITH_EXPANSION)
+    packs = _extract_packs({f"TEPOD--{DIN}": {}, f"TEPOD--{EXPANSION}": {}, f"TEPOD--{FOLLOWER}": {},
+                            "TEPOD--1807000-20-B--NEW": {}}, inventory)
+    assert {serial: pack["role"] for serial, pack in packs.items()} == {
+        LEADER_SERIAL: "leader", EXPANSION_SERIAL: "expansion", FOLLOWER_SERIAL: "follower",
+        "NEW": None}  # a pack the config doesn't list (yet)
+    assert packs[EXPANSION_SERIAL]["powerwall"] == LEADER_SERIAL
+    assert packs[LEADER_SERIAL]["powerwall"] is None and packs["NEW"]["powerwall"] is None
+    # Without the config: the packs as before, their role not known.
+    assert _extract_packs({f"TEPOD--{DIN}": {}})[LEADER_SERIAL]["role"] is None
+    # A separate gateway: none of the Powerwalls leads.
+    separate = _inventory([{"vin": "2012170-25-E--TG1", "type": "ACPW"}])
+    assert _extract_packs({"TEPOD--2012170-25-E--TG1": {}}, separate)["TG1"]["role"] == "powerwall"
+    # For the diagnostics: every unit of the config, without serial numbers.
+    assert _battery_units(inventory, {LEADER_SERIAL: {}}) == [
+        {"role": "leader", "model": "Powerwall3", "part_number": "1707000-11-J", "read": True},
+        {"role": "expansion", "model": None, "part_number": "1807000-20-B", "read": False},
+        {"role": "follower", "model": "Powerwall3", "part_number": "1707000-11-J", "read": False}]
+
+
+async def test_pack_sensors_say_their_role(hass: HomeAssistant, fake_powerwall) -> None:
+    FakePowerwall.battery_blocks = WITH_EXPANSION
+    FakePowerwall.extra_packs = {f"TEPOD--{EXPANSION}": {"POD_nom_full_pack_energy": 13600,
+                                                         "POD_nom_energy_remaining": 6500}}
+    entry = await _setup(hass, V1R)
+
+    def capacity(serial: str):
+        registry = er.async_get(hass)
+        return hass.states.get(registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_pack_{serial}_capacity"))
+
+    leader, expansion = capacity(LEADER_SERIAL), capacity(EXPANSION_SERIAL)
+    assert leader.attributes["role"] == "leader" and "powerwall" not in leader.attributes
+    assert expansion.attributes["role"] == "expansion" and expansion.attributes["powerwall"] == "Powerwall 3"
+    assert expansion.attributes["part_number"] == "1807000-20-B"
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["data"]["battery_units"] == [
+        {"role": "leader", "model": "Powerwall3", "part_number": "1707000-11-J", "read": True},
+        {"role": "expansion", "model": None, "part_number": "1807000-20-B", "read": True},
+        {"role": "follower", "model": "Powerwall3", "part_number": "1707000-11-J", "read": False}]
+    for serial in (LEADER_SERIAL, EXPANSION_SERIAL, FOLLOWER_SERIAL):
+        assert serial not in str(diagnostics)
 
 
 def test_the_leader_comes_first() -> None:

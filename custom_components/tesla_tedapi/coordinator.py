@@ -15,7 +15,15 @@ import os
 import time
 from typing import TYPE_CHECKING, Any
 
-from aiopytedapi import GatewayAuthError, KeyNotAuthorizedError, NotSupportedError, SiteLimits, TedapiError
+from aiopytedapi import (
+    BatteryInventory,
+    GatewayAuthError,
+    KeyNotAuthorizedError,
+    NotSupportedError,
+    SiteLimits,
+    TedapiError,
+    split_din,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -371,8 +379,23 @@ def _lan_failed(pw: Any) -> bool:
     return bool(getattr(pw, "lan_failed", False))
 
 
-def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
-    """Per-pack capacity, charge and temperatures from TEPOD vitals blocks."""
+def battery_inventory(config: dict | None, din: str | None) -> BatteryInventory | None:
+    """The site's Powerwalls and expansion packs as the gateway's config
+    lists them, each with its role (the Powerwall that is the gateway, a
+    follower, a Powerwall behind a separate gateway, an expansion pack), also
+    those missing from the readings. None when the config can't be read."""
+    if not isinstance(config, dict):
+        return None
+    try:
+        return BatteryInventory.from_payloads(config, gateway_din=din)
+    except (TypeError, AttributeError):  # battery_blocks isn't a list of units
+        return None
+
+
+def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
+    """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
+    with the pack's role from the inventory and, for an expansion pack, the
+    serial of its Powerwall (None for a pack the config doesn't list)."""
 
     def kwh(v):
         return round(v / 1000, 2) if isinstance(v, (int, float)) and v > 0 else None
@@ -389,9 +412,12 @@ def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
             continue
         parts = device_key.split("--")
         part, serial = (parts[1], parts[2]) if len(parts) >= 3 else ("", device_key)
+        unit = inventory.find(serial) if inventory is not None else None
         packs[serial] = {
             "name": PACK_NAMES.get(part.split("-")[0], f"Battery {serial[-4:]}"),
             "part_number": part,
+            "role": unit.role.value if unit is not None else None,
+            "powerwall": split_din(unit.powerwall_din)[1] if unit is not None and not unit.is_powerwall else None,
             "full_kwh": kwh(d.get("POD_nom_full_pack_energy")),
             "remaining_kwh": kwh(d.get("POD_nom_energy_remaining")),
             # Powerwall 3: the hottest cell. Powerwall 2 has no pack reading;
@@ -462,7 +488,7 @@ def name_packs(packs: dict[str, dict[str, Any]], names: dict[str, str], din: str
     return packs
 
 
-def _missing_powerwalls(config: dict | None, vitals: dict) -> list[str] | None:
+def _missing_powerwalls(inventory: BatteryInventory | None, vitals: dict) -> list[str] | None:
     """Serial numbers of the Powerwall 3s in the gateway's config whose
     readings are missing from vitals. None with fewer than two Powerwall 3s
     (nothing to miss), when the config can't be read, or when vitals has no
@@ -471,33 +497,33 @@ def _missing_powerwalls(config: dict | None, vitals: dict) -> list[str] | None:
 
     On the signed (v1r) connection the client can't reach follower Powerwall
     3s through the leader; it reads them over the Wi-Fi fallback only."""
-    if not isinstance(config, dict):
+    if inventory is None:
         return None
-    blocks = [b for b in config.get("battery_blocks") or []
-              if isinstance(b, dict) and "Powerwall3" in str(b.get("type") or "")]
-    if len(blocks) < 2:
+    powerwalls = [unit for unit in inventory.powerwalls if "Powerwall3" in (unit.model or "")]
+    if len(powerwalls) < 2:
         return None
     seen = {key.split("--")[-1] for key in (vitals or {}) if key.startswith("TEPINV--")}
     if not seen:
         return None
-    return [serial for b in blocks if (serial := str(b.get("vin") or "").split("--")[-1])
-            and serial not in seen]
+    return [unit.serial for unit in powerwalls if unit.serial and unit.serial not in seen]
 
 
-def _pack_count(config: dict | None) -> int | None:
+def _pack_count(inventory: BatteryInventory | None) -> int | None:
     """Battery packs in the gateway's config: every Powerwall and each of its
     expansion packs, also those missing from the readings (a follower
     Powerwall 3 on the signed connection). None when the config can't be read
     or lists none."""
-    if not isinstance(config, dict):
+    return len(inventory) or None if inventory is not None else None
+
+
+def _battery_units(inventory: BatteryInventory | None, packs: dict[str, dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """Every unit of the inventory without what identifies the site: role,
+    model, part number, and whether its pack is in this reading. For the
+    diagnostics. None when the config can't be read."""
+    if inventory is None:
         return None
-    count = 0
-    for block in config.get("battery_blocks") or []:
-        if not isinstance(block, dict):
-            continue
-        expansions = block.get("battery_expansions")
-        count += 1 + (sum(isinstance(e, dict) for e in expansions) if isinstance(expansions, list) else 0)
-    return count or None
+    return [{"role": unit.role.value, "model": unit.model, "part_number": unit.part_number,
+             "read": unit.serial in packs} for unit in inventory]
 
 
 def _current_backup_event(events: dict[str, Any], now: float) -> dict[str, Any]:
@@ -1289,14 +1315,18 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception:  # noqa: BLE001
             pass
 
+        inventory = battery_inventory(config, self.din)
+        packs = name_packs(_extract_packs(vitals, inventory), self._pack_names, self.din, _pack_count(inventory))
+
         return {
             "energy": energy,
-            "missing_powerwalls": _missing_powerwalls(config, vitals),
-            "pack_count": _pack_count(config),
+            "missing_powerwalls": _missing_powerwalls(inventory, vitals),
+            "pack_count": _pack_count(inventory),
+            "battery_units": _battery_units(inventory, packs),
             "battery_full_kwh": round(full_wh / 1000, 2) if num(full_wh) and full_wh > 0 else None,
             "battery_remaining_kwh": round(remaining_wh / 1000, 2) if num(remaining_wh) else None,
             "battery_usable_kwh": round(usable_wh / 1000, 2) if usable_wh is not None else None,
-            "packs": name_packs(_extract_packs(vitals), self._pack_names, self.din, _pack_count(config)),
+            "packs": packs,
             "inverter_ambient_temp": _extract_pinv_value(vitals, "PCH_AmbientTemp", din=self.din),
             "inverter_heatsink_temp": _extract_pinv_value(vitals, "PCH_heatsinkTemp", din=self.din),
             "inverter_temps": _extract_follower_inverter_temps(vitals, self.din),

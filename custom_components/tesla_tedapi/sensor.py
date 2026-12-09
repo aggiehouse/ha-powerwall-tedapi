@@ -823,6 +823,16 @@ def _pack(d: dict[str, Any], serial: str) -> dict[str, Any]:
     return (d.get("packs") or {}).get(serial) or {}
 
 
+def _pack_attrs(d: dict[str, Any], serial: str) -> dict[str, Any]:
+    """An expansion pack also names the Powerwall it is part of."""
+    pack = _pack(d, serial)
+    attrs = {"remaining_kwh": pack.get("remaining_kwh"), "part_number": pack.get("part_number"),
+             "serial": serial, "role": pack.get("role")}
+    if pack.get("powerwall"):
+        attrs["powerwall"] = _pack(d, pack["powerwall"]).get("name")
+    return attrs
+
+
 def _pack_wear_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
     """Powerwall 3 battery counters; not on every model."""
     return [
@@ -881,11 +891,7 @@ def _pack_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]
             state_class=SensorStateClass.MEASUREMENT,
             entity_category=EntityCategory.DIAGNOSTIC,
             value_fn=lambda d, sn=serial: _pack(d, sn).get("full_kwh"),
-            attrs_fn=lambda d, sn=serial: {
-                "remaining_kwh": _pack(d, sn).get("remaining_kwh"),
-                "part_number": _pack(d, sn).get("part_number"),
-                "serial": sn,
-            },
+            attrs_fn=lambda d, sn=serial: _pack_attrs(d, sn),
         ),
         TedapiSensorEntityDescription(
             key=f"pack_{serial}_temperature",
@@ -1069,7 +1075,7 @@ class TedapiSensor(TedapiEntity, SensorEntity):
     # of the recorder so they don't fill the database.
     _unrecorded_attributes = frozenset({
         # pack capacity / temperature
-        "remaining_kwh", "temp_min", "shunt_temp", "part_number", "serial",
+        "remaining_kwh", "temp_min", "shunt_temp", "part_number", "serial", "role", "powerwall",
         # grid counter check
         "counter_import_kwh", "counter_export_kwh", "power_import_kwh", "power_export_kwh",
         "import_difference_pct", "export_difference_pct", "covered_minutes", "gaps",
