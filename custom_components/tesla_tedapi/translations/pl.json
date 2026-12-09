@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Uruchom maksymalne zasilanie awaryjne"
+      },
+      "freeze_charge_only": {
+        "name": "Zamroź baterię (tylko ładowanie)"
+      },
+      "freeze_discharge_only": {
+        "name": "Zamroź baterię (tylko rozładowanie)"
       }
     },
     "number": {

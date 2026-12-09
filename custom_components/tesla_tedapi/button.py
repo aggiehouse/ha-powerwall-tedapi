@@ -1,6 +1,6 @@
 """Buttons for the local commands that end something: a battery dispatch, a
-max backup, and an off-grid run (reconnect to the grid); one that starts a
-max backup, and one that postpones a battery calibration.
+max backup, and an off-grid run (reconnect to the grid); those that start a
+max backup or a freeze, and one that postpones a battery calibration.
 
 They do what the matching actions do, so they're on dashboards without a
 script. Signed connection only, like those actions. There is deliberately no
@@ -14,7 +14,7 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
 
-from .const import CALIBRATION_BUTTON_HOURS, MAX_BACKUP_BUTTON_MINUTES
+from .const import CALIBRATION_BUTTON_HOURS, DISPATCH_MAX_SECONDS, FREEZE_DIRECTIONS, MAX_BACKUP_BUTTON_MINUTES
 from .coordinator import TedapiConfigEntry, TedapiRuntimeData
 from .entity import AddConfigEntryEntitiesCallback, TedapiEntity
 
@@ -37,6 +37,17 @@ def _can_delay_calibration(data: dict[str, Any]) -> bool:
     return bool((data.get("calibration") or {}).get("started")) and (left is None or left > 0)
 
 
+def _freeze_button(direction: str) -> TedapiButtonEntityDescription:
+    """freeze_battery in one direction with the action's defaults, for the
+    longest a dispatch runs (24 hours) or until Stop battery dispatch."""
+    return TedapiButtonEntityDescription(
+        key=f"freeze_{direction}",
+        translation_key=f"freeze_{direction}",
+        press_fn=lambda rt: rt.dispatch.async_start(  # type: ignore[union-attr]
+            0, DISPATCH_MAX_SECONDS, None, None, freeze=direction),
+    )
+
+
 BUTTONS: tuple[TedapiButtonEntityDescription, ...] = (
     TedapiButtonEntityDescription(
         key="stop_dispatch",
@@ -44,6 +55,7 @@ BUTTONS: tuple[TedapiButtonEntityDescription, ...] = (
         # Also clears a dispatch left over from before a restart.
         press_fn=lambda rt: rt.dispatch.async_stop(),  # type: ignore[union-attr]
     ),
+    *(_freeze_button(direction) for direction in FREEZE_DIRECTIONS),
     TedapiButtonEntityDescription(
         key="start_max_backup",
         translation_key="start_max_backup",

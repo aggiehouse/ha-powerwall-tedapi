@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Max-back-up starten"
+      },
+      "freeze_charge_only": {
+        "name": "Batterij bevriezen (alleen laden)"
+      },
+      "freeze_discharge_only": {
+        "name": "Batterij bevriezen (alleen ontladen)"
       }
     },
     "number": {

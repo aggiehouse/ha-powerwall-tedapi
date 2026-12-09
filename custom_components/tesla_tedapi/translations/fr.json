@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Lancer le secours maximal"
+      },
+      "freeze_charge_only": {
+        "name": "Geler la batterie (charge seulement)"
+      },
+      "freeze_discharge_only": {
+        "name": "Geler la batterie (décharge seulement)"
       }
     },
     "number": {

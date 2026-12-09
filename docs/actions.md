@@ -102,6 +102,8 @@ It runs as a dispatch (above): the same 2-minute steps, **Dispatch active** and 
 - At `min_soc` or `max_soc`, or without a fresh local reading, the battery is held (0 W) and the freeze goes on; it doesn't end there.
 - It never turns **Grid charging** on.
 
+The **Freeze battery (charge only)** and **Freeze battery (discharge only)** [buttons](entities.md#buttons) start one with the defaults, for up to 24 hours.
+
 ```yaml
 # Cover the home from the battery for an hour, never charging it
 action: tesla_tedapi.freeze_battery

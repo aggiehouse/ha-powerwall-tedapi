@@ -232,6 +232,7 @@ Signed connection only 🔑. Each does the same as the matching [action](actions
 | Entity | Entity ID | Same as |
 |---|---|---|
 | **Stop battery dispatch** 🔑 | `button.powerwall_tedapi_stop_battery_dispatch` | [`resume_battery_operation`](actions.md#tesla_tedapiresume_battery_operation): ends a dispatch and hands the battery back. Also clears a dispatch left over from before a restart. |
+| **Freeze battery (charge only)** / **(discharge only)** 🔑 | `button.powerwall_tedapi_freeze_battery_charge_only`, `…_freeze_battery_discharge_only` | [`freeze_battery`](actions.md#tesla_tedapifreeze_battery) in that direction with the action's defaults, for up to 24 hours. **Stop battery dispatch** ends it. |
 | **Start max backup** 🔑 | `button.powerwall_tedapi_start_max_backup` | [`start_max_backup`](actions.md#tesla_tedapistart_max_backup) for 24 hours: charges to full, from the grid if needed, and holds it. **Cancel max backup** ends it sooner; for another length, use the action. |
 | **Cancel max backup** 🔑 | `button.powerwall_tedapi_cancel_max_backup` | [`cancel_max_backup`](actions.md#tesla_tedapicancel_max_backup): ends a max backup started here or in the Tesla app. Storm Watch events aren't affected. |
 | **Reconnect to the grid** 🔑 | `button.powerwall_tedapi_reconnect_to_the_grid` | [`reconnect_grid`](actions.md#tesla_tedapireconnect_grid): reconnects the house, also after *Go off-grid* in the Tesla app. |

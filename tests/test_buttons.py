@@ -19,7 +19,7 @@ from .test_storm import ACCOUNT, V1R, WIFI, _eid, _refresh, _setup
 
 KEYS = ("stop_dispatch", "cancel_max_backup", "reconnect_grid")
 # Added in 2.10.0; signed connection only, like the others.
-NEW_KEYS = ("start_max_backup", "delay_calibration")
+NEW_KEYS = ("start_max_backup", "delay_calibration", "freeze_charge_only", "freeze_discharge_only")
 
 
 async def _press(hass: HomeAssistant, key: str) -> None:
@@ -82,6 +82,38 @@ async def test_cancel_max_backup(hass: HomeAssistant, fake_powerwall) -> None:
     await _press(hass, "cancel_max_backup")
     assert local(fake_powerwall).writes[-1] == ("max_backup", None)
     assert hass.states.get(event).state == "off"
+
+
+async def test_freeze_buttons(hass: HomeAssistant, fake_powerwall) -> None:
+    """2.10.0: freeze_battery in one direction, for the longest a dispatch
+    runs (24 hours) or until Stop battery dispatch."""
+    entry = await _setup(hass, V1R)
+    assert {key: _eid(hass, "button", key) for key in ("freeze_charge_only", "freeze_discharge_only")} == {
+        "freeze_charge_only": "button.powerwall_tedapi_freeze_battery_charge_only",
+        "freeze_discharge_only": "button.powerwall_tedapi_freeze_battery_discharge_only"}
+    session = entry.runtime_data.dispatch
+    active = _eid(hass, "binary_sensor", "dispatch_active")
+
+    await _press(hass, "freeze_discharge_only")
+    state = session.as_dict()
+    assert state["active"] and state["freeze"] == "discharge_only"
+    assert (session.state.ends - session.state.started).total_seconds() == 24 * 3600
+    # The action's defaults: a discharge stops at the backup reserve, and the
+    # power may go up to Largest dispatch power.
+    assert state["min_soc"] == entry.runtime_data.coordinator.data["reserve"]
+    assert state["max_power_watts"] == 10000
+    assert hass.states.get(active).attributes["freeze"] == "discharge_only"
+
+    # The other direction replaces it, as a new action call would.
+    await _press(hass, "freeze_charge_only")
+    assert session.as_dict()["freeze"] == "charge_only"
+    assert local(fake_powerwall).dispatches[-1][0] <= 0  # never a discharge
+
+    ended = async_capture_events(hass, EVENT_DISPATCH_ENDED)
+    await _press(hass, "stop_dispatch")
+    assert not session.active
+    assert [e.data["reason"] for e in ended] == ["stopped"]
+    assert hass.states.get(active).state == "off"
 
 
 async def test_start_max_backup_button(hass: HomeAssistant, fake_powerwall) -> None:

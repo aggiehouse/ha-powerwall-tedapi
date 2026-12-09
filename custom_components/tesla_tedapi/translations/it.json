@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Avvia backup massimo"
+      },
+      "freeze_charge_only": {
+        "name": "Congela la batteria (solo carica)"
+      },
+      "freeze_discharge_only": {
+        "name": "Congela la batteria (solo scarica)"
       }
     },
     "number": {

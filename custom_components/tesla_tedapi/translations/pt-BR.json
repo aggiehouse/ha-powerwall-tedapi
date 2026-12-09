@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Iniciar backup máximo"
+      },
+      "freeze_charge_only": {
+        "name": "Congelar a bateria (só carregar)"
+      },
+      "freeze_discharge_only": {
+        "name": "Congelar a bateria (só descarregar)"
       }
     },
     "number": {

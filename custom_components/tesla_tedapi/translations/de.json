@@ -487,6 +487,12 @@
       },
       "start_max_backup": {
         "name": "Max-Backup starten"
+      },
+      "freeze_charge_only": {
+        "name": "Batterie einfrieren (nur laden)"
+      },
+      "freeze_discharge_only": {
+        "name": "Batterie einfrieren (nur entladen)"
       }
     },
     "number": {
