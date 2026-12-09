@@ -68,6 +68,7 @@ from .const import (
     SERVICE_SET_SITE_LIMIT,
     SERVICE_SET_TARIFF,
     SERVICE_START_MAX_BACKUP,
+    SITE_LIMIT_MAX_KW,
     TARIFF_READ_BACK_MODES,
 )
 from .coordinator import TedapiConfigEntry, TedapiCoordinator, TedapiRuntimeData
@@ -159,7 +160,7 @@ SET_SITE_LIMIT_SCHEMA = vol.Schema({
     vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
     vol.Required(ATTR_DIRECTION): vol.In(("import", "export")),
     # Left out: no limit.
-    vol.Optional(ATTR_LIMIT_KW): vol.All(vol.Coerce(float), vol.Range(min=0, max=10000)),
+    vol.Optional(ATTR_LIMIT_KW): vol.All(vol.Coerce(float), vol.Range(min=0, max=SITE_LIMIT_MAX_KW)),
     vol.Required(ATTR_CONFIRM): cv.boolean,
 })
 DELAY_CALIBRATION_SCHEMA = vol.Schema({

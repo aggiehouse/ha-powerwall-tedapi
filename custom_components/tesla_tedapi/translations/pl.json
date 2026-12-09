@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Rezerwa poza siecią na ładowanie pojazdu"
+      },
+      "site_import_limit": {
+        "name": "Limit poboru instalacji"
+      },
+      "site_export_limit": {
+        "name": "Limit oddawania instalacji"
       }
     },
     "select": {

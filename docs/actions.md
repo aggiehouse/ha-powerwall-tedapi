@@ -302,7 +302,7 @@ See [Migrating](migration.md) for keeping the rest of your Energy dashboard hist
 > [!CAUTION]
 > An installer may have set an import or export limit to meet your grid connection agreement (for example a network export limit). Don't raise or remove one unless you're allowed to. You change it at your own risk; check your agreement and your warranty first.
 
-Sets the limit the Powerwall keeps the whole site to (grid import or export, in kW), or removes it. Battery dispatches keep to these limits too. The **Site import limit** and **Site export limit** [sensors](entities.md#network-site-limits-and-keys) show the result. Returns the new limits (`import_limit_kw`, `export_limit_kw`; `null` for no limit).
+Sets the limit the Powerwall keeps the whole site to (grid import or export, in kW), or removes it. Battery dispatches keep to these limits too. The **Site import limit** and **Site export limit** [sensors](entities.md#network-site-limits-and-keys) show the result; number entities of the same names (disabled by default) set a limit without an action call. Returns the new limits (`import_limit_kw`, `export_limit_kw`; `null` for no limit).
 
 | Field | Required | |
 |---|---|---|

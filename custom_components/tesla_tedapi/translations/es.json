@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Reserva sin red para la carga del vehículo"
+      },
+      "site_import_limit": {
+        "name": "Límite de importación del sitio"
+      },
+      "site_export_limit": {
+        "name": "Límite de exportación del sitio"
       }
     },
     "select": {

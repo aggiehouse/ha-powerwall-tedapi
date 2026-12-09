@@ -331,6 +331,8 @@ SERVICE_REMOVE_KEY = "remove_registered_key"
 SERVICE_FREEZE = "freeze_battery"
 ATTR_DIRECTION = "direction"
 ATTR_LIMIT_KW = "limit_kw"
+# Largest site limit the set_site_limit action and the limit numbers take.
+SITE_LIMIT_MAX_KW = 10000
 ATTR_DELAY_HOURS = "delay_hours"
 ATTR_FINGERPRINT = "fingerprint"
 # The longest calibration delay the action sends (hours). The gateway's own

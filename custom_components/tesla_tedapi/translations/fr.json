@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Réserve hors réseau pour la recharge du véhicule"
+      },
+      "site_import_limit": {
+        "name": "Limite d'import du site"
+      },
+      "site_export_limit": {
+        "name": "Limite d'export du site"
       }
     },
     "select": {

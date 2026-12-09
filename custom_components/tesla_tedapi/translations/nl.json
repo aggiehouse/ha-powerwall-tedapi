@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Off-grid reserve voor laden van voertuig"
+      },
+      "site_import_limit": {
+        "name": "Afnamelimiet van de locatie"
+      },
+      "site_export_limit": {
+        "name": "Teruglevering-limiet van de locatie"
       }
     },
     "select": {

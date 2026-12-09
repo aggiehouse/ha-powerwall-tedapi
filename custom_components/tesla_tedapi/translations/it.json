@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Riserva off-grid per la ricarica del veicolo"
+      },
+      "site_import_limit": {
+        "name": "Limite di prelievo del sito"
+      },
+      "site_export_limit": {
+        "name": "Limite di immissione del sito"
       }
     },
     "select": {

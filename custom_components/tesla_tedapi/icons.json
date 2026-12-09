@@ -61,6 +61,12 @@
       },
       "off_grid_reserve": {
         "default": "mdi:car-electric-outline"
+      },
+      "site_import_limit": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "site_export_limit": {
+        "default": "mdi:transmission-tower-export"
       }
     },
     "select": {

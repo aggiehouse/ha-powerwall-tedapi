@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Netzunabhängige Reserve für Fahrzeugladen"
+      },
+      "site_import_limit": {
+        "name": "Bezugslimit des Standorts"
+      },
+      "site_export_limit": {
+        "name": "Einspeiselimit des Standorts"
       }
     },
     "select": {

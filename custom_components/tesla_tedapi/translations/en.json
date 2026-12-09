@@ -489,6 +489,12 @@
       },
       "off_grid_reserve": {
         "name": "Off-grid vehicle charging reserve"
+      },
+      "site_import_limit": {
+        "name": "Site import limit"
+      },
+      "site_export_limit": {
+        "name": "Site export limit"
       }
     },
     "select": {
