@@ -23,7 +23,7 @@ This integration uses interfaces Tesla doesn't document, so what works depends o
 |---|---|---|
 | Power, battery level, energy counters, grid status | ✅ | ✅ |
 | Settings over a signed connection | ✅ | 🟡 firmware dependent; operation mode, backup reserve, grid charging, export and Storm Watch tested on 26.34.2 |
-| Signed connection without the customer login | 🟡 readings and settings tested on 26.34.3 with the library alone | ❓ not yet tried |
+| Signed connection without the customer login | 🟡 readings tested on 26.34.3, switched on and back off under **Reconfigure**; changing settings tested there with the library alone | ❓ not yet tried |
 | Battery dispatch, `charge_to` / `discharge_to` | ✅ | 🟡 firmware dependent; every dispatch mode tested on 26.34.2 |
 | Max backup | ✅ | 🟡 tested on 26.34.2 |
 | Storm Watch events (**Backup event**) | ✅ a real Storm Watch event seen on 26.42.1 (thanks [@shaggyblue](https://github.com/shaggyblue)) | 🟡 the Storm Watch setting tested on 26.34.2; events ❓ |
