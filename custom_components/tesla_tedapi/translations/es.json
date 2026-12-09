@@ -832,7 +832,7 @@
         "state": {
           "ok": "Correcto",
           "mismatch": "Los contadores difieren",
-          "unknown": "Aún no hay datos suficientes"
+          "collecting": "Aún no hay datos suficientes"
         }
       },
       "flow_solar_to_home": {

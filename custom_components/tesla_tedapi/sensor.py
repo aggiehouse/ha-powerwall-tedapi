@@ -310,7 +310,7 @@ SENSORS: tuple[TedapiSensorEntityDescription, ...] = (
         key="grid_counter_check",
         translation_key="grid_counter_check",
         device_class=SensorDeviceClass.ENUM,
-        options=["ok", "mismatch", "unknown"],
+        options=["ok", "mismatch", "collecting"],
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: (d.get("grid_check") or {}).get("state"),
         attrs_fn=lambda d: {k: v for k, v in (d.get("grid_check") or {}).items() if k != "state"},

@@ -155,7 +155,9 @@ class GridCheck:
         def pct(counter: float, power: float) -> float | None:
             return round((counter - power) / power * 100, 1) if power > 0 else None
 
-        state = "unknown"
+        # Not "unknown": Home Assistant shows that for a sensor without a
+        # value, and an automation couldn't tell the two apart (#47).
+        state = "collecting"
         enough = self.covered >= MIN_COVERED.total_seconds() and \
             self.power_import + self.power_export >= MIN_KWH
         extra_import = self.counter_import - self.power_import

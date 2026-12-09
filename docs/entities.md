@@ -104,7 +104,7 @@ They're meant for cards and automations. For the Energy dashboard, use the lifet
 
 | Entity | Entity ID | Notes |
 |---|---|---|
-| Grid counter check 🩺 | `sensor.powerwall_tedapi_grid_counter_check` | Whether today's grid import and export counters agree with the grid power readings: *OK*, *Counters differ* (more than 10 % and 0.5 kWh apart) or *Not enough data yet* (needs an hour of readings and 0.5 kWh). With more than one grid phase the net (import minus export) is compared. Attributes: `counter_import_kwh`, `counter_export_kwh`, `power_import_kwh`, `power_export_kwh`, `import_difference_pct`, `export_difference_pct`, `net_difference_kwh`, `cross_phase_kwh` (imported on one phase while another exported), `grid_phases`, `covered_minutes`, `gaps`. |
+| Grid counter check 🩺 | `sensor.powerwall_tedapi_grid_counter_check` | Whether today's grid import and export counters agree with the grid power readings: *OK*, *Counters differ* (more than 10 % and 0.5 kWh apart) or *Not enough data yet* (state `collecting`; needs an hour of readings and 0.5 kWh, so every day starts with it). With more than one grid phase the net (import minus export) is compared. Attributes: `counter_import_kwh`, `counter_export_kwh`, `power_import_kwh`, `power_export_kwh`, `import_difference_pct`, `export_difference_pct`, `net_difference_kwh`, `cross_phase_kwh` (imported on one phase while another exported), `grid_phases`, `covered_minutes`, `gaps`. |
 
 ### Energy flows
 

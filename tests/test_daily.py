@@ -317,10 +317,10 @@ def test_grid_check_needs_enough_data(adelaide) -> None:
     check = GridCheck()
     start = _at(adelaide, 2026, 11, 2, 8, 0)
     _feed(check, start, 30, lambda i: 3000, lambda i, a, b: (a * 2, b))  # way off, but only 30 min
-    assert check.summary()["state"] == "unknown"
+    assert check.summary()["state"] == "collecting"
     check = GridCheck()
     _feed(check, start, 120, lambda i: 100, lambda i, a, b: (a * 2, b))  # 0.2 kWh in 2 hours
-    assert check.summary()["state"] == "unknown"
+    assert check.summary()["state"] == "collecting"
     check.update(None, None, 1, 1, start)  # a missing reading changes nothing
     assert check.summary()["covered_minutes"] == 0
 
@@ -363,7 +363,7 @@ async def test_grid_check_sensor(hass: HomeAssistant, fake_powerwall, hass_stora
     try:
         entry = await _setup(hass, V1R)
         eid = _eid(hass, "sensor", "grid_counter_check")
-        assert hass.states.get(eid).state == "unknown"
+        assert hass.states.get(eid).state == "collecting"
         from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
 
         assert er.async_get(hass).async_get(eid).entity_category == "diagnostic"
