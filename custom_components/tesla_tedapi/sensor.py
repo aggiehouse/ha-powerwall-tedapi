@@ -231,6 +231,10 @@ CLOUD_READING_SENSORS = frozenset({
     "battery_energy_remaining", "battery_full_capacity"})
 
 
+# The sensors of an entry without a local connection (cloud only): what the
+# cloud's live status gives, and the check of the cloud itself.
+CLOUD_ONLY_SENSORS = CLOUD_READING_SENSORS | {"grid_status", "setup_health"}
+
 SENSORS: tuple[TedapiSensorEntityDescription, ...] = (
     # Power: battery + = discharging; grid + = importing
     _power("solar_power"),
@@ -960,10 +964,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data.coordinator
-    async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS)
-    async_add_entities([ConnectionPathSensor(coordinator)])
-    if coordinator.din:
-        await _async_remove_unused_inputs(hass, entry, coordinator.din)
+    if coordinator.cloud_only:
+        async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS if d.key in CLOUD_ONLY_SENSORS)
+    else:
+        async_add_entities(TedapiSensor(coordinator, d) for d in SENSORS)
+        async_add_entities([ConnectionPathSensor(coordinator)])
+        if coordinator.din:
+            await _async_remove_unused_inputs(hass, entry, coordinator.din)
     registry = er.async_get(hass)
 
     # Solar inputs, inverter fans and battery packs come from the readings: add

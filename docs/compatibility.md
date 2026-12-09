@@ -51,6 +51,7 @@ This integration uses interfaces Tesla doesn't document, so what works depends o
 | Signed (v1r) over the home network | Powerwall 3; Powerwall 2 / + where the firmware supports it. |
 | Signed over the Powerwall's Wi-Fi (fallback) | Same, when Home Assistant can reach `192.168.91.1`. |
 | Wi-Fi password only | Powerwall 3 and Powerwall 2 / +, over the Powerwall's own Wi-Fi. Readings only, unless you add a cloud backup. |
+| Cloud only | Any Powerwall site Tesla's cloud lists with its gateway ID. Not yet tried against Tesla's servers. |
 
 ## Regions
 

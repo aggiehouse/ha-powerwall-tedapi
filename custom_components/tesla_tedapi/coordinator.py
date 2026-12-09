@@ -96,6 +96,7 @@ from .const import (
     EVENT_GRID_OUTAGE,
     KEY_REFUSED_POLLS,
     MIN_POWER_INTERVAL,
+    MODE_CLOUD,
     MODE_V1R,
     MODE_WIFI,
     OWNER_EXTRAS_SECONDS,
@@ -634,6 +635,9 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: TedapiConfigEntry) -> None:
         data = entry.data
         self._conn_mode: str = data.get(CONF_CONNECTION_MODE, "wifi")
+        # Cloud only: the gateway is never asked. The cloud backup is all
+        # there is, for the readings its live status has and for the settings.
+        self.cloud_only: bool = self._conn_mode == MODE_CLOUD
         self._gw_pwd: str = data.get(CONF_GW_PWD, "")
         # Backup Gateway 1: the customer login takes the full password.
         self._full_login: bool = bool(data.get(CONF_FULL_PASSWORD_LOGIN))
@@ -1270,8 +1274,9 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return event
 
     def _fetch_cloud_only(self) -> dict[str, Any]:
-        """Gateway unreachable: keep the settings entities alive from the cloud.
-        Sensors read local_ok and show unavailable."""
+        """Gateway unreachable, or cloud only: the settings from the cloud.
+        Sensors read local_ok and show unavailable, unless the cloud's live
+        status stands in for them."""
         control = self._read_control(None)
         return {
             "local_ok": False,
@@ -1946,61 +1951,76 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         asked = loop.time()
         loop.call_soon(lambda: self.read_times.loop_lag(time.monotonic(), loop.time() - asked))
 
+    async def _async_read_local(self) -> dict[str, Any]:
+        """One poll of the gateway. While it can't be reached: the read-only
+        Wi-Fi readings (a refused key), or the settings from the cloud
+        backup; without either, the gateway's error."""
+        kind = "full" if self._full_due() else "fast"
+        started = time.monotonic()
+        self.sample_loop_lag()
+        try:
+            if self._pw is None:
+                self._pw = await self.hass.async_add_executor_job(self._init_powerwall)
+            data = await self.hass.async_add_executor_job(self._fetch_all)
+        except Exception as err:
+            self.read_times.read(time.monotonic(), kind, time.monotonic() - started, ok=False,
+                                 timeout=is_timeout(err))
+            key_refused = _key_refused(self._pw)
+            self._pw = None
+            self._full_at = None  # a full read first once it answers again
+            wrong = isinstance(err, WrongGateway)
+            if wrong:
+                # Not this Powerwall: its answers say nothing about our
+                # password or key, and nothing is read from it.
+                self._sync_wrong_gateway(True)
+            else:
+                await self._async_note_local_failure(key_refused)
+            readonly = (await self.hass.async_add_executor_job(self._fetch_readonly)
+                        if self._readonly_wanted() and not wrong else None)
+            if readonly is not None:
+                data = readonly
+                if not self._readonly:
+                    self._readonly = True
+                    _LOGGER.warning("%s: the Powerwall refuses the key; readings come over its Wi-Fi "
+                                    "(read-only) until access is set up again", self._log_name)
+            else:
+                if not (self.cloud_enabled and self.din):
+                    raise
+                data = await self.hass.async_add_executor_job(self._fetch_cloud_only)
+                if data.get("control_source") is None:
+                    raise
+                if not self._gateway_down:
+                    self._gateway_down = True
+                    _LOGGER.warning("%s: the gateway can't be reached (%s); readings are unavailable "
+                                    "and settings use the cloud backup", self._log_name, scrub(err))
+        else:
+            held = bool(data.get("held"))
+            self.read_times.read(time.monotonic(), "full" if data.get("full_read", True) else "fast",
+                                 time.monotonic() - started, ok=not held,
+                                 path=None if held else self._connection_path(data))
+            self._sync_wrong_gateway(False)
+            self._password_refused = self._key_refused = 0
+            self._key_refused_now = False
+            self._readonly_pw = None
+            if self._readonly:
+                self._readonly = False
+                _LOGGER.info("%s: the Powerwall accepts the key again", self._log_name)
+            if self._gateway_down:
+                self._gateway_down = False
+                _LOGGER.info("%s: the gateway answers again", self._log_name)
+        return data
+
+    async def _async_read_cloud(self) -> dict[str, Any]:
+        """Cloud only: the settings from Tesla's cloud. The readings its live
+        status has are added afterwards (_async_cloud_live)."""
+        data = await self.hass.async_add_executor_job(self._fetch_cloud_only)
+        if data.get("control_source") is None:
+            raise HomeAssistantError("Tesla's cloud didn't answer")
+        return data
+
     async def _async_poll(self) -> dict[str, Any]:
         try:
-            kind = "full" if self._full_due() else "fast"
-            started = time.monotonic()
-            self.sample_loop_lag()
-            try:
-                if self._pw is None:
-                    self._pw = await self.hass.async_add_executor_job(self._init_powerwall)
-                data = await self.hass.async_add_executor_job(self._fetch_all)
-            except Exception as err:
-                self.read_times.read(time.monotonic(), kind, time.monotonic() - started, ok=False,
-                                     timeout=is_timeout(err))
-                key_refused = _key_refused(self._pw)
-                self._pw = None
-                self._full_at = None  # a full read first once it answers again
-                wrong = isinstance(err, WrongGateway)
-                if wrong:
-                    # Not this Powerwall: its answers say nothing about our
-                    # password or key, and nothing is read from it.
-                    self._sync_wrong_gateway(True)
-                else:
-                    await self._async_note_local_failure(key_refused)
-                readonly = (await self.hass.async_add_executor_job(self._fetch_readonly)
-                            if self._readonly_wanted() and not wrong else None)
-                if readonly is not None:
-                    data = readonly
-                    if not self._readonly:
-                        self._readonly = True
-                        _LOGGER.warning("%s: the Powerwall refuses the key; readings come over its Wi-Fi "
-                                        "(read-only) until access is set up again", self._log_name)
-                else:
-                    if not (self.cloud_enabled and self.din):
-                        raise
-                    data = await self.hass.async_add_executor_job(self._fetch_cloud_only)
-                    if data.get("control_source") is None:
-                        raise
-                    if not self._gateway_down:
-                        self._gateway_down = True
-                        _LOGGER.warning("%s: the gateway can't be reached (%s); readings are unavailable "
-                                        "and settings use the cloud backup", self._log_name, scrub(err))
-            else:
-                held = bool(data.get("held"))
-                self.read_times.read(time.monotonic(), "full" if data.get("full_read", True) else "fast",
-                                     time.monotonic() - started, ok=not held,
-                                     path=None if held else self._connection_path(data))
-                self._sync_wrong_gateway(False)
-                self._password_refused = self._key_refused = 0
-                self._key_refused_now = False
-                self._readonly_pw = None
-                if self._readonly:
-                    self._readonly = False
-                    _LOGGER.info("%s: the Powerwall accepts the key again", self._log_name)
-                if self._gateway_down:
-                    self._gateway_down = False
-                    _LOGGER.info("%s: the gateway answers again", self._log_name)
+            data = await (self._async_read_cloud() if self.cloud_only else self._async_read_local())
         except Exception as err:
             self._pw = None
             self._full_at = None
@@ -2148,7 +2168,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         a Wall Connector (the gateway doesn't report them), or the cloud
         readings option while the gateway can't be reached."""
         down = not data.get("local_ok")
-        stand_in = down and self.cloud_readings
+        stand_in = down and (self.cloud_readings or self.cloud_only)
         data["wall_connectors"] = {}
         if not self.backends or not ((data.get("cloud_extras") or {}).get("wall_connectors") or stand_in):
             return
@@ -2598,9 +2618,10 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._conn_mode == MODE_V1R:
             checks["password_set"] = bool(self._gw_pwd)
             checks["signed_connection"] = data.get("tedapi_mode") == "v1r" or not data.get("local_ok")
-        checks["gateway_reachable"] = bool(data.get("local_ok"))
-        checks["energy_counters"] = any(v is not None for v in (data.get("energy") or {}).values()) \
-            or not data.get("local_ok")
+        if not self.cloud_only:
+            checks["gateway_reachable"] = bool(data.get("local_ok"))
+            checks["energy_counters"] = any(v is not None for v in (data.get("energy") or {}).values()) \
+                or not data.get("local_ok")
         token_expires = None
         if self.cloud_enabled:
             # Checked by a real read at least hourly, not just "no failures yet".

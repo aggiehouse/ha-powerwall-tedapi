@@ -7,7 +7,8 @@
         "description": "Znajdź Powerwall w swojej sieci. Dostęp podpisany (v1r) daje lokalne odczyty, lokalne sterowanie i sterowanie mocą baterii (dispatch); ten kreator może zarejestrować potrzebny klucz.",
         "menu_options": {
           "gateway": "Wpisz adres bramy",
-          "scan": "Przeszukaj moją sieć (około 20 sekund)"
+          "scan": "Przeszukaj moją sieć (około 20 sekund)",
+          "cloud_only": "Tylko chmura: bez połączenia lokalnego (logowanie Tesla)"
         }
       },
       "scan": {
@@ -157,14 +158,16 @@
           "gw_pwd": "Hasło bramy",
           "rsa_key_path": "Plik klucza prywatnego RSA",
           "wifi_host": "Zapasowy adres Wi-Fi (tylko podpisane)",
-          "customer_password": "Hasło klienta (opcjonalne)"
+          "customer_password": "Hasło klienta (opcjonalne)",
+          "cloud_only": "Używaj tylko chmury Tesli"
         },
         "data_description": {
           "host": "Adres bramy w sieci domowej, na przykład `192.168.1.50`. Router pokazuje go jako `teslapw_…`.",
           "gw_pwd": "Całe hasło z naklejki QR pod pokrywą Powerwall, wielkimi literami. W Powerwall 3 to naklejka wewnątrz samej Powerwall 3 (za przednią szybą, na dole po lewej), także z Backup Gateway 2, którego własne hasło nie zadziała. Jeśli nie masz do niej dostępu, hasło może podać instalator lub wsparcie Tesli. W przypadku Backup Gateway 1 wpisz zamiast tego hasło Legacy ustawione w aplikacji Tesla One.",
           "rsa_key_path": "Pełna ścieżka do pliku klucza prywatnego na hoście Home Assistant, na przykład `/config/tesla_tedapi/tedapi_rsa_private.pem`. Zostaw puste, aby użyć połączenia hasłem Wi-Fi (tylko odczyt).",
           "wifi_host": "Adres hotspotu Wi-Fi Powerwall (zwykle `192.168.91.1`), używany, gdy adres w sieci domowej przestaje odpowiadać. Zostaw puste, jeśli Home Assistant nie ma dostępu do hotspotu. Służy też do odczytu podrzędnych Powerwall 3, których połączenie podpisane nie osiąga przez sieć domową.",
-          "customer_password": "Tylko jeśli hasło logowania klienta bramy zostało zmienione i nie pasuje już do naklejki (na przykład przez instalatora lub na stronie internetowej starszego oprogramowania). Używane bez zmian do tego logowania; pozostaw puste, aby wyliczyć je z hasła bramy."
+          "customer_password": "Tylko jeśli hasło logowania klienta bramy zostało zmienione i nie pasuje już do naklejki (na przykład przez instalatora lub na stronie internetowej starszego oprogramowania). Używane bez zmian do tego logowania; pozostaw puste, aby wyliczyć je z hasła bramy.",
+          "cloud_only": "Przestaje używać połączenia lokalnego. Odczyty i ustawienia przychodzą wtedy przez chmurę Tesli; sterowanie baterią, maksymalna rezerwa, praca poza siecią, alerty, liczniki energii i czujniki poszczególnych baterii przestają działać. Adres, hasło i klucz pozostają zapisane: aby wrócić, otwórz ponownie Zmień konfigurację i wyślij formularz."
         }
       },
       "new_key": {
@@ -203,6 +206,15 @@
       },
       "pick_implementation": {
         "title": "Wybierz aplikację deweloperską Tesla"
+      },
+      "cloud_only": {
+        "title": "Tylko chmura",
+        "description": "Dla Powerwalla, do którego Home Assistant nie ma dostępu w sieci. Moc, poziom baterii, stan sieci, ustawienia, taryfa Tesli i Wall Connectory przychodzą przez chmurę Tesli. Sterowanie baterią, maksymalna rezerwa, praca poza siecią, alerty, liczniki energii i czujniki poszczególnych baterii wymagają połączenia lokalnego; **Zmień konfigurację** może je dodać później, a encje zostają. Wybierz sposób logowania.",
+        "menu_options": {
+          "login": "Konto Tesla (Owner API)",
+          "fleet_oauth": "Tesla Fleet (własna aplikacja deweloperska Tesla)",
+          "teslemetry": "Teslemetry (token dostępu)"
+        }
       }
     },
     "progress": {
@@ -224,7 +236,8 @@
       "owner_api_refused": "Zalogowano, ale Owner API Tesli odrzuciło token (HTTP 403). Zaloguj się ponownie; jeśli to się powtarza, Tesla mogła znowu zmienić zasady logowania: zgłoś problem (issue).",
       "invalid_token": "Tesla nie przyjęła tego tokenu odświeżania. Mógł wygasnąć albo zostać użyty przez inną aplikację: pobierz nowy z aplikacji do tokenów. Link logowania się nie zmienił.",
       "invalid_callback": "To nie jest adres logowania z linku powyżej. Wklej pełny adres `tesla://auth/callback?code=…` z tego linku (starszy link już nie działa) albo token odświeżania. Link się nie zmienił.",
-      "gateway_locked": "Bramka odrzuca logowania po zbyt wielu próbach. Odczekaj około 15 minut i spróbuj ponownie."
+      "gateway_locked": "Bramka odrzuca logowania po zbyt wielu próbach. Odczekaj około 15 minut i spróbuj ponownie.",
+      "cloud_only_off_grid": "Powerwall jest odłączony od sieci przez sesję uruchomioną tutaj i tylko połączenie lokalne może go ponownie podłączyć. Najpierw podłącz go ponownie."
     },
     "abort": {
       "already_configured": "Ta Powerwall jest już skonfigurowana.",
@@ -252,7 +265,8 @@
       "oauth_implementation_unavailable": "Aplikacja deweloperska Tesla jest niedostępna. Sprawdź dane uwierzytelniające aplikacji.",
       "fleet_not_registered": "Tesla odrzuciła aplikację deweloperską (HTTP 412): jej domena nie jest zarejestrowana w Tesli dla regionu Twojego konta. Zarejestruj ją zgodnie z [instrukcją konfiguracji]({docs_url}), a potem zaloguj się ponownie.",
       "new_key_cancelled": "Nic nie zmieniono: obecny klucz działa dalej.",
-      "fleet_signin_cancelled": "Nic nie zmieniono: zapisane tutaj logowania Tesla zostają bez zmian."
+      "fleet_signin_cancelled": "Nic nie zmieniono: zapisane tutaj logowania Tesla zostają bez zmian.",
+      "cloud_no_gateway_id": "Chmura Tesli nie podała identyfikatora bramy dla tej instalacji, którego integracja potrzebuje do rozróżniania Powerwalli. Skonfiguruj tego Powerwalla z połączeniem lokalnym."
     }
   },
   "options": {

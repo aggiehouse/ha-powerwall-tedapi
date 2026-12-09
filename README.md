@@ -24,6 +24,7 @@ Local monitoring and control of a Tesla Powerwall from Home Assistant, through t
 - **Knows when something is wrong:** Tesla's alert codes in plain language, a **Problem** sensor, repairs, grid outage history and firmware update notices.
 - **Gateway network and site limits:** network connection and signal, site import and export limits, registered keys, and battery calibration delays.
 - **Keeps working when it can't reach the gateway:** an optional Tesla cloud backup (your Tesla account, Tesla Fleet or Teslemetry) keeps the settings usable, and can also show power, battery level, energy remaining and the grid status. Or none at all: with **Local only**, nothing the integration does reaches Tesla's servers.
+- **Cloud only, when there's no way to the gateway:** readings and settings through a Tesla sign-in alone, and a local connection can be added later without losing entities.
 - **More from the cloud backup:** Wall Connector power and state, and Tesla's tariff as buy and sell price sensors and calendars.
 - **Optional MQTT:** readings, settings, status and events on your MQTT broker, and optional commands, for tools outside Home Assistant ([topics](https://github.com/cnapagoda/ha-powerwall-tedapi/blob/main/docs/mqtt.md)).
 - **A setup wizard:** it finds the Powerwall on your network and registers the access key for you. No command line.

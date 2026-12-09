@@ -25,6 +25,7 @@ Both connections use the gateway's local interface (TEDAPI). The **signed** one 
 |---|---|---|
 | **Signed (v1r)**, recommended | Local readings, settings, battery dispatch, max backup, going off-grid | The gateway password, a Tesla sign-in **once** to register the key, and a few minutes at the Powerwall |
 | **Wi-Fi password** | Local readings. Settings only through a cloud backup | The gateway password, and Home Assistant joined to the Powerwall's own Wi-Fi. No Tesla sign-in |
+| **Cloud only** | Power, battery level, grid status and settings through Tesla's cloud. No local connection | A Tesla sign-in. See [Cloud only](#d-cloud-only-no-local-connection) |
 
 For the signed connection, pick **one** of these sign-ins. They all do the same job:
 
@@ -175,6 +176,20 @@ You can switch to signed later: **⋮ → Reconfigure** and give a key file.
 <img src="images/setup-09-wifi-only.png" alt="Wi-Fi password only" width="640">
 
 </details>
+
+### D. Cloud only (no local connection)
+
+For a Powerwall that Home Assistant can't reach on the network. On the first page of the wizard choose **Cloud only**, sign in (Tesla account, Teslemetry or Tesla Fleet) and pick the site. No gateway address, password or key is needed.
+
+| Works | Needs a local connection |
+|---|---|
+| Solar, battery, grid and home power, battery level, energy remaining, full capacity, grid status | Lifetime and daily energy (kWh), energy flows, alerts, battery packs, temperatures, fans, phases |
+| Operation mode, backup reserve, grid charging, grid export, Storm Watch | Battery dispatch, max backup, going off-grid, site limits |
+| Tesla tariff, Wall Connectors | Grid outage history, firmware tracking |
+
+- Readings are read every minute with Teslemetry or Tesla Fleet, and every 5 minutes with a Tesla account, which Tesla rate-limits (the attribute `last_updated` says when); settings every 5 minutes. For kWh in the Energy dashboard, put Home Assistant's **Integral** helper on the power sensors; at these rates it's an estimate.
+- **⋮ → Reconfigure** adds a local connection later: enter the gateway address and password (and a key file for signed). The entry, its entities and their history stay.
+- The other way round, an entry with a cloud backup can stop using its local connection: **⋮ → Reconfigure → Use Tesla's cloud only**. The address, password and key stay saved.
 
 ## Signing in to Tesla
 

@@ -63,6 +63,7 @@ from .const import (
     CLOUD_WITHOUT_FLEET,
     CLOUD_WITHOUT_OWNER,
     CONF_CLOUD_BACKENDS,
+    CONF_CLOUD_ONLY,
     CONF_CLOUD_READINGS,
     CONF_CONNECTION_MODE,
     CONF_CUSTOMER_PASSWORD,
@@ -111,6 +112,7 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_POWER_INTERVAL,
     MIN_SCAN_INTERVAL,
+    MODE_CLOUD,
     MODE_V1R,
     MODE_WIFI,
     PROVIDER_TESLA_FLEET,
@@ -400,6 +402,13 @@ def _options_with_owner(entry: ConfigEntry) -> dict[str, Any]:
     return options
 
 
+def _cloud_usable(entry: ConfigEntry) -> bool:
+    """The entry has a cloud backup with its sign-in: what cloud only runs on."""
+    names = CLOUD_CHOICES.get(cloud_choice(entry.data, entry.options), ())
+    return (BACKEND_OWNER in names and bool(entry.data.get(CONF_OWNERS_EMAIL))) or (
+        BACKEND_FLEET in names and fleet.signed_in(entry.data))
+
+
 def _mac(value: str) -> str:
     return value.replace(":", "").replace("-", "").lower()
 
@@ -599,7 +608,13 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
     # ------------------------------------------------------------------
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="user", menu_options=["gateway", "scan"])
+        return self.async_show_menu(step_id="user", menu_options=["gateway", "scan", "cloud_only"])
+
+    async def async_step_cloud_only(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """No local connection (2.10.0): a Tesla sign-in and its energy site
+        are the whole setup. The gateway is never asked."""
+        self._mode, self._register = MODE_CLOUD, False
+        return self.async_show_menu(step_id="cloud_only", menu_options=["login", "fleet_oauth", "teslemetry"])
 
     async def async_step_scan(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -1056,7 +1071,26 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
             return await self.async_step_reauth_key()
         return await self.async_step_reauth_confirm()
 
+    async def _async_finish_cloud(self) -> ConfigFlowResult:
+        """Cloud only: the entry is the energy site's gateway, under the id
+        Tesla's cloud gives for it. A local connection reports the same id, so
+        adding one later (Reconfigure) keeps the entry and its entities."""
+        assert self._site
+        if not self._site.din:
+            return self.async_abort(reason="cloud_no_gateway_id")
+        await self.async_set_unique_id(self._site.din, raise_on_progress=False)
+        self._abort_if_unique_id_configured()
+        data: dict[str, Any] = {CONF_CONNECTION_MODE: MODE_CLOUD, CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL}
+        if self._token is not None:
+            data.update(self._account_data(self._site))
+        if self._fleet is not None:
+            data.update(self._fleet)
+        options = {CONF_CLOUD_BACKENDS: BACKEND_FLEET} if self._fleet is not None else {}
+        return self.async_create_entry(title=f"Powerwall {self.unique_id} (cloud)", data=data, options=options)
+
     async def _async_finish(self) -> ConfigFlowResult:
+        if self._mode == MODE_CLOUD and self.source != SOURCE_REAUTH:
+            return await self._async_finish_cloud()
         if not self.unique_id or not self._din:
             return await self._async_connect()
         data = dict(self._data)
@@ -1166,6 +1200,10 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
         if entry_data.get(FLEET_SIGNIN):
             self._fleet_only = self._fleet_cancel = True
             return await self.async_step_fleet_signin()
+        if self._mode == MODE_CLOUD:
+            # Cloud only: no password or key to ask for again. Home Assistant
+            # asks when Tesla refuses the Fleet API refresh token.
+            return await self.async_step_fleet_signin()
         if entry_data.get(NEW_KEY):
             self._new_key = True
             return await self.async_step_new_key()
@@ -1246,8 +1284,23 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
         self._title_host(entry)
         errors: dict[str, str] = {}
         current = dict(entry.data)
+        # Cloud only is offered to an entry that has a cloud backup to run on.
+        # A cloud-only entry gets the plain form: submitting it adds the
+        # local connection.
+        can_cloud = entry.data.get(CONF_CONNECTION_MODE) != MODE_CLOUD and _cloud_usable(entry)
 
-        if user_input is not None:
+        if user_input is not None and can_cloud and user_input.get(CONF_CLOUD_ONLY):
+            runtime = getattr(entry, "runtime_data", None)
+            off_grid = getattr(runtime, "off_grid", None)
+            if off_grid is not None and off_grid.state is not None:
+                # Only the local connection can reconnect the house.
+                errors = {"base": "cloud_only_off_grid"}
+            else:
+                _LOGGER.info("%s: cloud only from now on; the local connection is no longer used",
+                             scrub(entry.title))
+                return self._update_and_reload(entry, data={**entry.data, CONF_CONNECTION_MODE: MODE_CLOUD})
+            current.update(user_input)
+        elif user_input is not None:
             key_path = user_input.get(CONF_RSA_KEY_PATH, "").strip()
             mode = MODE_V1R if key_path else MODE_WIFI
             host = user_input[CONF_HOST].strip()
@@ -1309,6 +1362,7 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
                          description={"suggested_value": current.get(CONF_WIFI_HOST, "") or ""}): str,
             vol.Optional(CONF_CUSTOMER_PASSWORD,
                          description={"suggested_value": current.get(CONF_CUSTOMER_PASSWORD, "") or ""}): PASSWORD,
+            **({vol.Optional(CONF_CLOUD_ONLY, default=False): bool} if can_cloud else {}),
         })
         return self.async_show_form(step_id="reconfigure", data_schema=schema, errors=errors)
 
@@ -1331,7 +1385,9 @@ class TedapiOptionsFlow(TeslaLoginMixin, OptionsFlow):
         if not self.config_entry.data.get(CONF_OWNERS_EMAIL):
             menu.append("link_account")
         menu.append("fleet_signin")
-        if self._backups_in_use():
+        cloud_only = self.config_entry.data.get(CONF_CONNECTION_MODE) == MODE_CLOUD
+        # Cloud only runs on its cloud backup: the last one can't be unlinked.
+        if len(self._backups_in_use()) > (1 if cloud_only else 0):
             menu.append("unlink_account")
         signed = self.config_entry.data.get(CONF_CONNECTION_MODE, MODE_V1R) == MODE_V1R
         if signed and fleet.has_signin(self.config_entry.data):
@@ -1504,6 +1560,8 @@ class TedapiOptionsFlow(TeslaLoginMixin, OptionsFlow):
         current = cloud_choice(self.config_entry.data, self.config_entry.options)
         choices = [choice for choice, names in CLOUD_CHOICES.items()
                    if (owner or BACKEND_OWNER not in names) and (fleet_in or BACKEND_FLEET not in names)]
+        if self.config_entry.data.get(CONF_CONNECTION_MODE) == MODE_CLOUD:
+            choices.remove(CLOUD_NONE)  # cloud only can't do without
         if current not in choices:
             # E.g. set up through the Tesla Fleet integration before 2.6:
             # keep showing what is set.

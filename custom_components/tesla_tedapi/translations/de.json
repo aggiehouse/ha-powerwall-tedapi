@@ -7,7 +7,8 @@
         "description": "Die Powerwall in deinem Netzwerk finden. Signierter Zugriff (v1r) bietet lokale Messwerte, lokale Steuerung und Batteriesteuerung (Dispatch); dieser Assistent kann den dafür nötigen Schlüssel registrieren.",
         "menu_options": {
           "gateway": "Gateway-Adresse eingeben",
-          "scan": "Mein Netzwerk durchsuchen (dauert etwa 20 Sekunden)"
+          "scan": "Mein Netzwerk durchsuchen (dauert etwa 20 Sekunden)",
+          "cloud_only": "Nur Cloud: keine lokale Verbindung (Tesla-Anmeldung)"
         }
       },
       "scan": {
@@ -157,14 +158,16 @@
           "gw_pwd": "Gateway-Passwort",
           "rsa_key_path": "Datei mit privatem RSA-Schlüssel",
           "wifi_host": "WLAN-Ausweichadresse (nur signiert)",
-          "customer_password": "Kundenpasswort (optional)"
+          "customer_password": "Kundenpasswort (optional)",
+          "cloud_only": "Nur die Tesla-Cloud verwenden"
         },
         "data_description": {
           "host": "Die Adresse des Gateways in deinem Heimnetz, zum Beispiel `192.168.1.50`. Dein Router zeigt es als `teslapw_…` an.",
           "gw_pwd": "Das ganze Passwort vom QR-Aufkleber in der Abdeckung der Powerwall, in Großbuchstaben. Bei einer Powerwall 3 ist das der Aufkleber in der Powerwall 3 selbst (hinter dem Frontglas, unten links), auch mit einem Backup Gateway 2, dessen eigenes Passwort nicht funktioniert. Kommst du nicht heran, kann dir dein Installateur oder der Tesla-Support das Passwort geben. Bei einem Backup Gateway 1 gib stattdessen das Legacy-Passwort ein, das in der Tesla-One-App festgelegt wurde.",
           "rsa_key_path": "Vollständiger Pfad zur Datei mit dem privaten Schlüssel auf dem Home-Assistant-Host, zum Beispiel `/config/tesla_tedapi/tedapi_rsa_private.pem`. Leer lassen für die Verbindung mit WLAN-Passwort (nur lesen).",
           "wifi_host": "Die Adresse des WLAN-Hotspots der Powerwall (meist `192.168.91.1`), genutzt, wenn die Heimnetz-Adresse nicht mehr antwortet. Leer lassen, wenn Home Assistant den Hotspot nicht erreicht. Wird auch genutzt, um Folge-Powerwall-3 zu lesen, die die signierte Verbindung im Heimnetz nicht erreicht.",
-          "customer_password": "Nur wenn das Kunden-Login-Passwort des Gateways geändert wurde und nicht mehr zum Aufkleber passt (etwa vom Installateur oder auf der Webseite einer älteren Firmware). Wird für diese Anmeldung unverändert verwendet; leer lassen, um es aus dem Gateway-Passwort abzuleiten."
+          "customer_password": "Nur wenn das Kunden-Login-Passwort des Gateways geändert wurde und nicht mehr zum Aufkleber passt (etwa vom Installateur oder auf der Webseite einer älteren Firmware). Wird für diese Anmeldung unverändert verwendet; leer lassen, um es aus dem Gateway-Passwort abzuleiten.",
+          "cloud_only": "Die lokale Verbindung nicht mehr verwenden. Messwerte und Einstellungen kommen dann über die Tesla-Cloud; Batteriesteuerung, maximales Backup, Inselbetrieb, Meldungen, Energiezähler und Sensoren je Batteriepack funktionieren nicht mehr. Adresse, Passwort und Schlüssel bleiben gespeichert: Zum Zurückwechseln Neu konfigurieren erneut öffnen und das Formular absenden."
         }
       },
       "new_key": {
@@ -203,6 +206,15 @@
       },
       "pick_implementation": {
         "title": "Tesla-Entwickler-App wählen"
+      },
+      "cloud_only": {
+        "title": "Nur Cloud",
+        "description": "Für eine Powerwall, die Home Assistant im Netzwerk nicht erreicht. Leistung, Batteriestand, Netzstatus, die Einstellungen, der Tesla-Tarif und Wall Connectors kommen über die Tesla-Cloud. Batteriesteuerung, maximales Backup, Inselbetrieb, Meldungen, Energiezähler und Sensoren je Batteriepack brauchen eine lokale Verbindung; **Neu konfigurieren** kann später eine hinzufügen, die Entitäten bleiben. Wähle die Anmeldung.",
+        "menu_options": {
+          "login": "Tesla-Konto (Owner API)",
+          "fleet_oauth": "Tesla Fleet (eigene Tesla-Entwickler-App)",
+          "teslemetry": "Teslemetry (Zugriffstoken)"
+        }
       }
     },
     "progress": {
@@ -224,7 +236,8 @@
       "owner_api_refused": "Du bist angemeldet, aber die Tesla Owner API hat den Token abgelehnt (HTTP 403). Melde dich erneut an; passiert das immer wieder, hat Tesla vielleicht seine Anmelderegeln erneut geändert: bitte melde ein Problem (Issue).",
       "invalid_token": "Tesla hat diesen Refresh-Token nicht akzeptiert. Er ist vielleicht abgelaufen oder wurde von einer anderen App verwendet: hol dir einen neuen aus deiner Token-App. Der Anmeldelink ist unverändert.",
       "invalid_callback": "Das ist keine Anmeldeadresse vom Link oben. Füge die vollständige Adresse `tesla://auth/callback?code=…` von diesem Link ein (ein älterer Link funktioniert nicht mehr) oder einen Refresh-Token. Der Link ist unverändert.",
-      "gateway_locked": "Das Gateway lehnt nach zu vielen Versuchen Anmeldungen ab. Warte etwa 15 Minuten und versuche es dann erneut."
+      "gateway_locked": "Das Gateway lehnt nach zu vielen Versuchen Anmeldungen ab. Warte etwa 15 Minuten und versuche es dann erneut.",
+      "cloud_only_off_grid": "Die Powerwall ist durch einen hier gestarteten Lauf vom Netz getrennt, und nur die lokale Verbindung kann sie wieder verbinden. Verbinde sie zuerst wieder."
     },
     "abort": {
       "already_configured": "Diese Powerwall ist bereits eingerichtet.",
@@ -252,7 +265,8 @@
       "oauth_implementation_unavailable": "Die Tesla-Entwickler-App ist nicht verfügbar. Prüfe die Anwendungs-Anmeldedaten.",
       "fleet_not_registered": "Tesla hat die Entwickler-App abgelehnt (HTTP 412): Ihre Domain ist für die Region deines Kontos nicht bei Tesla registriert. Registriere sie wie in der [Einrichtungsanleitung]({docs_url}) beschrieben und melde dich dann erneut an.",
       "new_key_cancelled": "Nichts geändert: Der aktuelle Schlüssel funktioniert weiter.",
-      "fleet_signin_cancelled": "Nichts geändert: Die hier gespeicherten Tesla-Anmeldungen bleiben, wie sie waren."
+      "fleet_signin_cancelled": "Nichts geändert: Die hier gespeicherten Tesla-Anmeldungen bleiben, wie sie waren.",
+      "cloud_no_gateway_id": "Die Tesla-Cloud hat für diese Anlage keine Gateway-ID geliefert, die die Integration braucht, um Powerwalls zu unterscheiden. Richte diese Powerwall stattdessen mit einer lokalen Verbindung ein."
     }
   },
   "options": {

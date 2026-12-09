@@ -135,6 +135,11 @@ def cloud_choice(data: Mapping[str, Any], options: Mapping[str, Any]) -> str:
 # Connection modes
 MODE_WIFI = "wifi"
 MODE_V1R = "v1r"
+# No local connection (2.10.0): readings and settings through Tesla's cloud
+# only, for a Powerwall Home Assistant can't reach on the network.
+MODE_CLOUD = "cloud"
+# Reconfigure: stop using the local connection of an entry with a sign-in.
+CONF_CLOUD_ONLY = "cloud_only"
 
 # How the latest reading reached Home Assistant (the Connection path sensor):
 # the signed connection, its Wi-Fi fallback address, the Wi-Fi password

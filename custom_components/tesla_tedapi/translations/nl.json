@@ -7,7 +7,8 @@
         "description": "Zoek de Powerwall op je netwerk. Ondertekende toegang (v1r) geeft lokale metingen, lokale bediening en batterijsturing (dispatch); deze wizard kan de benodigde sleutel registreren.",
         "menu_options": {
           "gateway": "Gateway-adres invoeren",
-          "scan": "Mijn netwerk doorzoeken (duurt ongeveer 20 seconden)"
+          "scan": "Mijn netwerk doorzoeken (duurt ongeveer 20 seconden)",
+          "cloud_only": "Alleen cloud: geen lokale verbinding (Tesla-aanmelding)"
         }
       },
       "scan": {
@@ -157,14 +158,16 @@
           "gw_pwd": "Gateway-wachtwoord",
           "rsa_key_path": "Bestand met private RSA-sleutel",
           "wifi_host": "Wifi-terugvaladres (alleen ondertekend)",
-          "customer_password": "Klantwachtwoord (optioneel)"
+          "customer_password": "Klantwachtwoord (optioneel)",
+          "cloud_only": "Alleen de cloud van Tesla gebruiken"
         },
         "data_description": {
           "host": "Het adres van de gateway op je thuisnetwerk, bijvoorbeeld `192.168.1.50`. Je router toont het als `teslapw_…`.",
           "gw_pwd": "Het volledige wachtwoord op de QR-sticker onder de kap van de Powerwall, in hoofdletters. Bij een Powerwall 3 is dat de sticker in de Powerwall 3 zelf (achter het voorglas, linksonder), ook met een Backup Gateway 2, waarvan het eigen wachtwoord niet werkt. Kun je er niet bij, dan kan je installateur of Tesla-support het je geven. Vul bij een Backup Gateway 1 in plaats daarvan het Legacy-wachtwoord in dat in de Tesla One-app is ingesteld.",
           "rsa_key_path": "Volledig pad naar het bestand met de private sleutel op de Home Assistant-host, bijvoorbeeld `/config/tesla_tedapi/tedapi_rsa_private.pem`. Laat leeg om de verbinding met wifi-wachtwoord te gebruiken (alleen lezen).",
           "wifi_host": "Het adres van de wifi-hotspot van de Powerwall (meestal `192.168.91.1`), gebruikt als het thuisnetwerkadres niet meer antwoordt. Laat leeg als Home Assistant de hotspot niet kan bereiken. Ook gebruikt om volg-Powerwall 3's te lezen, die de ondertekende verbinding niet via het thuisnetwerk bereikt.",
-          "customer_password": "Alleen als het klant-inlogwachtwoord van de gateway is gewijzigd en niet meer overeenkomt met de sticker (bijvoorbeeld door een installateur, of op de webpagina van oudere firmware). Wordt zo gebruikt voor die aanmelding; laat leeg om het af te leiden van het gateway-wachtwoord."
+          "customer_password": "Alleen als het klant-inlogwachtwoord van de gateway is gewijzigd en niet meer overeenkomt met de sticker (bijvoorbeeld door een installateur, of op de webpagina van oudere firmware). Wordt zo gebruikt voor die aanmelding; laat leeg om het af te leiden van het gateway-wachtwoord.",
+          "cloud_only": "De lokale verbinding niet meer gebruiken. Metingen en instellingen komen dan via de cloud van Tesla; batterijsturing, maximale back-up, eilandbedrijf, meldingen, energietellers en sensoren per batterij werken niet meer. Adres, wachtwoord en sleutel blijven bewaard: open Opnieuw configureren nog eens en verstuur het formulier om terug te gaan."
         }
       },
       "new_key": {
@@ -203,6 +206,15 @@
       },
       "pick_implementation": {
         "title": "Kies de Tesla-ontwikkelaarsapp"
+      },
+      "cloud_only": {
+        "title": "Alleen cloud",
+        "description": "Voor een Powerwall die Home Assistant niet via het netwerk kan bereiken. Vermogen, batterijniveau, netstatus, de instellingen, het Tesla-tarief en Wall Connectors komen via de cloud van Tesla. Batterijsturing, maximale back-up, eilandbedrijf, meldingen, energietellers en sensoren per batterij hebben een lokale verbinding nodig; **Opnieuw configureren** kan er later een toevoegen, en de entiteiten blijven. Kies hoe je je aanmeldt.",
+        "menu_options": {
+          "login": "Tesla-account (Owner API)",
+          "fleet_oauth": "Tesla Fleet (je eigen Tesla-ontwikkelaarsapp)",
+          "teslemetry": "Teslemetry (toegangstoken)"
+        }
       }
     },
     "progress": {
@@ -224,7 +236,8 @@
       "owner_api_refused": "Je bent ingelogd, maar de Tesla Owner API heeft de token geweigerd (HTTP 403). Log opnieuw in; blijft dit gebeuren, dan heeft Tesla misschien zijn aanmeldregels weer veranderd: meld dan een probleem (issue).",
       "invalid_token": "Tesla heeft die refresh-token niet geaccepteerd. Hij is misschien verlopen of door een andere app gebruikt: haal een nieuwe op in je token-app. De aanmeldlink is niet veranderd.",
       "invalid_callback": "Dat is geen aanmeldadres van de link hierboven. Plak het volledige adres `tesla://auth/callback?code=…` van deze link (een oudere link werkt niet meer), of een refresh-token. De link is niet veranderd.",
-      "gateway_locked": "De gateway weigert aanmeldingen na te veel pogingen. Wacht ongeveer 15 minuten en probeer het dan opnieuw."
+      "gateway_locked": "De gateway weigert aanmeldingen na te veel pogingen. Wacht ongeveer 15 minuten en probeer het dan opnieuw.",
+      "cloud_only_off_grid": "De Powerwall is van het net door een hier gestarte sessie, en alleen de lokale verbinding kan hem weer aansluiten. Sluit hem eerst weer aan."
     },
     "abort": {
       "already_configured": "Deze Powerwall is al ingesteld.",
@@ -252,7 +265,8 @@
       "oauth_implementation_unavailable": "De Tesla-ontwikkelaarsapp is niet beschikbaar. Controleer de applicatiegegevens.",
       "fleet_not_registered": "Tesla weigerde de ontwikkelaarsapp (HTTP 412): het domein is voor de regio van je account niet bij Tesla geregistreerd. Registreer het zoals beschreven in de [installatiehandleiding]({docs_url}) en meld je daarna opnieuw aan.",
       "new_key_cancelled": "Niets gewijzigd: de huidige sleutel blijft werken.",
-      "fleet_signin_cancelled": "Niets gewijzigd: de hier bewaarde Tesla-aanmeldingen blijven zoals ze waren."
+      "fleet_signin_cancelled": "Niets gewijzigd: de hier bewaarde Tesla-aanmeldingen blijven zoals ze waren.",
+      "cloud_no_gateway_id": "De cloud van Tesla gaf geen gateway-ID voor deze locatie, die de integratie nodig heeft om Powerwalls uit elkaar te houden. Stel deze Powerwall in met een lokale verbinding."
     }
   },
   "options": {
