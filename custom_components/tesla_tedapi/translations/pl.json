@@ -665,6 +665,12 @@
       "unit_pack_capacity": {
         "name": "Pojemność baterii"
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Temperatura radiatora falownika"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Temperatura radiatora falownika"
+      },
       "pack_temperature": {
         "name": "Temperatura {pack}"
       },

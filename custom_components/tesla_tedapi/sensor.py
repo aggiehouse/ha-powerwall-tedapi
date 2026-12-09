@@ -906,6 +906,19 @@ def _pack_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]
     ]
 
 
+def _pack_heatsink_sensor(serial: str, name: str) -> TedapiSensorEntityDescription:
+    return TedapiSensorEntityDescription(
+        key=f"pack_{serial}_heatsink_temperature",
+        translation_key="pack_heatsink_temperature",
+        translation_placeholders={"pack": name},
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d, sn=serial: _pack(d, sn).get("inverter_heatsink_temp"),
+    )
+
+
 def _unit_named(description: TedapiSensorEntityDescription) -> TedapiSensorEntityDescription:
     """The name of a per-unit sensor on its unit's device (#24): the device
     name says which Powerwall it is, so the entity name drops the pack name
@@ -1027,6 +1040,10 @@ async def async_setup_entry(
             if f"pack_{serial}" not in known:
                 known.add(f"pack_{serial}")
                 new += of_unit(_pack_sensors(serial, pack["name"]), serial)
+            key = f"pack_{serial}_heatsink_temperature"
+            if key not in known and (pack.get("inverter_heatsink_temp") is not None or _registered(key)):
+                known.add(key)
+                new += of_unit([_pack_heatsink_sensor(serial, pack["name"])], serial)
             if f"pack_{serial}_wear" not in known and pack.get("discharged_kwh") is not None:
                 known.add(f"pack_{serial}_wear")
                 new += of_unit(_pack_wear_sensors(serial, pack["name"]), serial)

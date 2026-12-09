@@ -665,6 +665,12 @@
       "unit_pack_capacity": {
         "name": "Capacité de la batterie"
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Température du dissipateur de l'onduleur"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Température du dissipateur de l'onduleur"
+      },
       "pack_temperature": {
         "name": "Température {pack}"
       },

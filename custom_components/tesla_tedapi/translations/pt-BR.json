@@ -665,6 +665,12 @@
       "unit_pack_capacity": {
         "name": "Capacidade da bateria"
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Temperatura do dissipador do inversor"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Temperatura do dissipador do inversor"
+      },
       "pack_temperature": {
         "name": "Temperatura de {pack}"
       },

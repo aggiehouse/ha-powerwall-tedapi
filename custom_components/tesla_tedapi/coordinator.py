@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
+import math
 import os
 import threading
 import time
@@ -378,6 +379,17 @@ def _lan_failed(pw: Any) -> bool:
     return bool(getattr(getattr(getattr(pw, "client", None), "tedapi", None), "lan_failed", False))
 
 
+def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
+    """Read a PW2 inverter heatsink by its matching pack part and serial."""
+    block = vitals.get(f"TEPINV--{part}--{serial}")
+    if not isinstance(block, dict):
+        return None
+    value = block.get("PINV_HeatsinkTemp")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value)
+
+
 def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks."""
 
@@ -406,6 +418,7 @@ def _extract_packs(vitals: dict) -> dict[str, dict[str, Any]]:
             "temp_max": temp(d.get("HVP_PackTempMax"))
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
+            "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
             # Wear (Powerwall 3, pypowerwall 0.23+): already in kWh.

@@ -665,6 +665,12 @@
       "unit_pack_capacity": {
         "name": "Batteriekapazität"
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Wechselrichter-Kühlkörpertemperatur"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Wechselrichter-Kühlkörpertemperatur"
+      },
       "pack_temperature": {
         "name": "{pack} Temperatur"
       },
