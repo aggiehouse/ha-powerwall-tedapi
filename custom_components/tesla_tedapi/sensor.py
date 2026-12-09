@@ -538,17 +538,17 @@ def _string(d: dict[str, Any], name: str) -> dict[str, Any]:
 
 _LOGGER = logging.getLogger(__name__)
 
-# An unused input reports a small standing voltage (15 V on a Powerwall 3) in
-# Pv_Standby, and now and then 1 W of noise; a connected string reads far more
-# in daylight.
-IN_USE_VOLTS = 60
+# An input is in use once it produces this much. An unused one reports a
+# standing voltage and now and then 1 W of noise, and its voltage and state
+# can move with the inverter (seen on a Powerwall 3 with nothing connected):
+# sensors made on those signs were removed again at the next start, by
+# _async_remove_unused_inputs, which goes by the power too.
 IN_USE_WATTS = 20
 STRING_KINDS = ("power", "voltage", "current")
 
 
 def _input_in_use(values: dict[str, Any]) -> bool:
-    return bool((values.get("power") or 0) >= IN_USE_WATTS or (values.get("voltage") or 0) >= IN_USE_VOLTS
-                or values.get("state") not in (None, "Pv_Standby", "PV_Standby"))
+    return (values.get("power") or 0) >= IN_USE_WATTS
 
 
 async def _async_remove_unused_inputs(hass: HomeAssistant, entry: TedapiConfigEntry, din: str) -> None:

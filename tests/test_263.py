@@ -183,8 +183,11 @@ def test_noise_is_not_use() -> None:
 
     assert not _input_in_use({"power": 1, "voltage": 15, "state": "Pv_Standby"})
     assert _input_in_use({"power": 25, "voltage": 15, "state": "Pv_Standby"})
-    assert _input_in_use({"power": 0, "voltage": 300, "state": "Pv_Standby"})
-    assert _input_in_use({"power": 0, "voltage": 0, "state": "PV_Active"})
+    # 2.10.0: only the power counts. A voltage or a state without it came
+    # and went on inputs with nothing connected, and so did their sensors.
+    assert not _input_in_use({"power": 0, "voltage": 300, "state": "Pv_Standby"})
+    assert not _input_in_use({"power": 0, "voltage": 0, "state": "PV_Active"})
+    assert not _input_in_use({"power": None, "voltage": None, "state": None})
 
 
 def _eid(hass: HomeAssistant, key: str) -> str | None:
