@@ -2240,6 +2240,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self.flows.pause()
         data["flows"] = self.flows.summary()
+        data["own_use_kwh"] = round(self.flows.own_use, 3)
 
     def _track_wear(self, data: dict[str, Any]) -> None:
         """One capacity sample per full read: the system's full capacity per

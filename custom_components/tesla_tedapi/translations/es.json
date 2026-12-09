@@ -873,6 +873,9 @@
       "flow_grid_to_battery": {
         "name": "Energía de la red a la batería"
       },
+      "own_use_energy": {
+        "name": "Energía usada por el Powerwall"
+      },
       "battery_round_trip_efficiency": {
         "name": "Eficiencia de ida y vuelta de la batería"
       },

@@ -328,6 +328,17 @@ SENSORS: tuple[TedapiSensorEntityDescription, ...] = (
     _energy_today("home_energy_consumed"),
     # Energy flows (attributed from the power readings)
     *(_flow(name) for name in FLOWS),
+    # What the Powerwall used itself: the home counter less the flows into
+    # the home (see flows.py). Derived, not measured.
+    TedapiSensorEntityDescription(
+        key="own_use_energy",
+        translation_key="own_use_energy",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+        value_fn=lambda d: d.get("own_use_kwh"),
+    ),
     # Capacity
     TedapiSensorEntityDescription(
         key="battery_full_capacity",

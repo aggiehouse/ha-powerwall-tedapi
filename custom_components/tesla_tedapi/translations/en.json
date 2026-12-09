@@ -873,6 +873,9 @@
       "flow_grid_to_battery": {
         "name": "Grid to battery energy"
       },
+      "own_use_energy": {
+        "name": "Own use energy"
+      },
       "battery_round_trip_efficiency": {
         "name": "Battery round-trip efficiency"
       },

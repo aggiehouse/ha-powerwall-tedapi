@@ -873,6 +873,9 @@
       "flow_grid_to_battery": {
         "name": "Netz-Energie in die Batterie"
       },
+      "own_use_energy": {
+        "name": "Eigenbedarf der Powerwall"
+      },
       "battery_round_trip_efficiency": {
         "name": "Batterie-Wirkungsgrad (Laden und Entladen)"
       },

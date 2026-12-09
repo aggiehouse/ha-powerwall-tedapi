@@ -127,8 +127,11 @@ They start counting when the sensors are first created, and need no cloud. Time 
 | Battery to grid energy | `sensor.powerwall_tedapi_battery_to_grid_energy` |
 | Grid to home energy | `sensor.powerwall_tedapi_grid_to_home_energy` |
 | Grid to battery energy | `sensor.powerwall_tedapi_grid_to_battery_energy` |
+| Own use energy | `sensor.powerwall_tedapi_own_use_energy` |
 
 With **Fast polling interval for power** set they follow quick changes more closely.
+
+**Own use energy** is what the Powerwall used itself (conversion and standby): **Home energy consumed** less the three flows into the home, counted from when the sensor is first created. Derived, not measured; time the gateway couldn't be read adds nothing to it. See [a chart](dashboards.md#what-the-powerwall-uses-itself).
 
 The flows are the energy delivered at the gateway. **Home energy consumed** and the battery counters also include the Powerwall's own conversion and standby use (typically 80–220 W, more while the battery charges or discharges hard), so the flows add up to a little less.
 

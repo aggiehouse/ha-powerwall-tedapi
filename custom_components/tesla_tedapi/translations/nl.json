@@ -873,6 +873,9 @@
       "flow_grid_to_battery": {
         "name": "Netenergie naar batterij"
       },
+      "own_use_energy": {
+        "name": "Energie voor eigen gebruik"
+      },
       "battery_round_trip_efficiency": {
         "name": "Batterijrendement (laden en ontladen)"
       },
