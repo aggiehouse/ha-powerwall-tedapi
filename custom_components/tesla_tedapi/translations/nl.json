@@ -682,6 +682,20 @@
       "unit_pack_capacity": {
         "name": "Batterijcapaciteit"
       },
+      "pack_readings": {
+        "name": "{pack} metingen",
+        "state": {
+          "read": "Gelezen",
+          "not_read": "Niet gelezen"
+        }
+      },
+      "unit_pack_readings": {
+        "name": "Metingen",
+        "state": {
+          "read": "Gelezen",
+          "not_read": "Niet gelezen"
+        }
+      },
       "pack_temperature": {
         "name": "{pack} temperatuur"
       },

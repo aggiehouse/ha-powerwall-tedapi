@@ -153,6 +153,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: TedapiC
     data, pack_serials = number_packs(dict(coordinator.data or {}))
     # So are the Wall Connectors' serials.
     data["wall_connectors"] = list((data.get("wall_connectors") or {}).values())
+    # The followers are keyed by serial too.
+    followers = data.get("follower_units") or {}
+    pack_serials += tuple(serial for serial in followers if serial not in pack_serials)
+    data["follower_units"] = list(followers.values())
     # Serials of Powerwall 3s missing from the readings: only how many.
     if isinstance(data.get("missing_powerwalls"), list):
         data["missing_powerwalls"] = len(data["missing_powerwalls"])

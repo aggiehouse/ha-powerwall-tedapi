@@ -22,6 +22,7 @@ from aiopytedapi import (
     NotSupportedError,
     SiteLimits,
     TedapiError,
+    UnitRole,
     split_din,
 )
 from homeassistant.config_entries import ConfigEntry
@@ -392,6 +393,50 @@ def battery_inventory(config: dict | None, din: str | None) -> BatteryInventory 
         return None
 
 
+def _model_name(part: str, serial: str) -> str:
+    """A pack's name before name_packs tells two of a model apart."""
+    return PACK_NAMES.get(part.split("-", maxsplit=1)[0], f"Battery {serial[-4:]}")
+
+
+def _follower_stubs(inventory: BatteryInventory | None) -> dict[str, dict[str, Any]]:
+    """The follower Powerwalls and their expansion packs in the gateway's
+    config, by serial number: what a pack says about itself without its
+    readings. The signed connection reads them over the Wi-Fi fallback only."""
+    units: dict[str, dict[str, Any]] = {}
+    for follower in inventory.powerwalls if inventory is not None else ():
+        if follower.role is not UnitRole.FOLLOWER:
+            continue
+        for unit in (follower, *inventory.expansions_of(follower)):
+            if unit.serial:
+                part = unit.part_number or ""
+                units[unit.serial] = {"name": _model_name(part, unit.serial), "part_number": part,
+                                      "role": unit.role.value,
+                                      "powerwall": None if unit.is_powerwall else follower.serial}
+    return units
+
+
+def name_units(packs: dict[str, dict[str, Any]], followers: dict[str, dict[str, Any]], vitals: dict,
+               names: dict[str, str], *, din: str | None, count: int | None = None) -> dict[str, dict[str, Any]]:
+    """Name the packs (see name_packs) and, with them, the followers of the
+    gateway's config that aren't in this reading: a follower has its name,
+    and its place in the numbering, before it is first read.
+
+    Returns the followers that have a name, each with `read`: whether it is
+    in this reading, None when the reading has no Powerwall 3 at all (the
+    vitals read failed: that says nothing about the followers). A follower
+    isn't named before the leader is, so the leader's name stays the
+    unnumbered one. Changes `packs` and `names` in place."""
+    leader = str(din or "").split("--")[-1]
+    unread = {serial: unit for serial, unit in followers.items() if serial not in packs}
+    if leader not in packs and leader not in names:
+        unread = {}
+    name_packs({**unread, **packs}, names, din, count)
+    seen = {key.split("--")[-1] for key in (vitals or {}) if key.startswith("TEPINV--")}
+    return {serial: {**unit, "name": names[serial],
+                     "read": (serial in packs or serial in seen) if seen else None}
+            for serial, unit in followers.items() if serial in names}
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -414,7 +459,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
         part, serial = (parts[1], parts[2]) if len(parts) >= 3 else ("", device_key)
         unit = inventory.find(serial) if inventory is not None else None
         packs[serial] = {
-            "name": PACK_NAMES.get(part.split("-")[0], f"Battery {serial[-4:]}"),
+            "name": _model_name(part, serial),
             "part_number": part,
             "role": unit.role.value if unit is not None else None,
             "powerwall": split_din(unit.powerwall_din)[1] if unit is not None and not unit.is_powerwall else None,
@@ -1316,10 +1361,13 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             pass
 
         inventory = battery_inventory(config, self.din)
-        packs = name_packs(_extract_packs(vitals, inventory), self._pack_names, self.din, _pack_count(inventory))
+        packs = _extract_packs(vitals, inventory)
+        followers = name_units(packs, _follower_stubs(inventory), vitals, self._pack_names, din=self.din,
+                               count=_pack_count(inventory))
 
         return {
             "energy": energy,
+            "follower_units": followers,
             "missing_powerwalls": _missing_powerwalls(inventory, vitals),
             "pack_count": _pack_count(inventory),
             "battery_units": _battery_units(inventory, packs),

@@ -16,9 +16,11 @@ from custom_components.tesla_tedapi.coordinator import (
     _extract_packs,
     _extract_pinv_value,
     _extract_strings,
+    _follower_stubs,
     _missing_powerwalls,
     _pack_count,
     battery_inventory,
+    name_units,
 )
 from custom_components.tesla_tedapi.diagnostics import async_get_config_entry_diagnostics
 
@@ -85,6 +87,68 @@ def test_battery_inventory_gives_each_pack_its_role() -> None:
         {"role": "leader", "model": "Powerwall3", "part_number": "1707000-11-J", "read": True},
         {"role": "expansion", "model": None, "part_number": "1807000-20-B", "read": False},
         {"role": "follower", "model": "Powerwall3", "part_number": "1707000-11-J", "read": False}]
+
+
+def test_followers_are_named_before_they_are_read() -> None:
+    """2.10.0: the followers of the gateway's config, and their expansion
+    packs, are listed while the signed connection can't read them."""
+    assert _follower_stubs(None) == {} and _follower_stubs(_inventory(BLOCKS[:1])) == {}
+    second = "1807000-20-B--TG5555555555XP"
+    blocks = [WITH_EXPANSION[0], {**BLOCKS[1], "battery_expansions": [{"din": second}]}, {"type": "Powerwall3"}]
+    followers = _follower_stubs(_inventory(blocks))
+    assert followers == {
+        FOLLOWER_SERIAL: {"name": "Powerwall 3", "part_number": "1707000-11-J", "role": "follower",
+                          "powerwall": None},
+        "TG5555555555XP": {"name": "Expansion Pack", "part_number": "1807000-20-B", "role": "expansion",
+                           "powerwall": FOLLOWER_SERIAL}}
+    leader_read = {f"TEPINV--{DIN}": {}, f"TEPOD--{DIN}": {}, f"TEPOD--{EXPANSION}": {}}
+
+    # The leader isn't named yet and isn't in this reading: a follower mustn't take its name.
+    names: dict[str, str] = {}
+    assert name_units({}, followers, {}, names, din=DIN, count=4) == {} and names == {}
+
+    packs = _extract_packs(leader_read)
+    units = name_units(packs, followers, leader_read, names, din=DIN, count=4)
+    assert names == {LEADER_SERIAL: "Powerwall 3", EXPANSION_SERIAL: "Expansion Pack",
+                     FOLLOWER_SERIAL: "Powerwall 3 (2)", "TG5555555555XP": "Expansion Pack (2)"}
+    assert packs[LEADER_SERIAL]["name"] == "Powerwall 3" and set(packs) == {LEADER_SERIAL, EXPANSION_SERIAL}
+    assert units[FOLLOWER_SERIAL] == {"name": "Powerwall 3 (2)", "part_number": "1707000-11-J",
+                                      "role": "follower", "powerwall": None, "read": False}
+    assert units["TG5555555555XP"]["name"] == "Expansion Pack (2)" and units["TG5555555555XP"]["read"] is False
+
+    # Read over the Wi-Fi fallback: they keep their names. The expansion pack isn't reporting yet.
+    both = {**leader_read, f"TEPINV--{FOLLOWER}": {}, f"TEPOD--{FOLLOWER}": {}}
+    packs = _extract_packs(both)
+    units = name_units(packs, followers, both, names, din=DIN, count=4)
+    assert packs[FOLLOWER_SERIAL]["name"] == "Powerwall 3 (2)"
+    assert units[FOLLOWER_SERIAL]["read"] is True and units["TG5555555555XP"]["read"] is False
+
+    # The vitals read failed: that says nothing about the followers.
+    units = name_units({}, followers, {}, names, din=DIN, count=4)
+    assert {unit["read"] for unit in units.values()} == {None}
+    assert units[FOLLOWER_SERIAL]["name"] == "Powerwall 3 (2)"
+
+
+async def test_unread_follower_has_a_readings_sensor(hass: HomeAssistant, fake_powerwall) -> None:
+    FakePowerwall.battery_blocks = BLOCKS
+    entry = await _setup(hass, V1R)
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_pack_{FOLLOWER_SERIAL}_readings")
+    state = hass.states.get(entity_id)
+    assert state.state == "not_read"
+    assert state.attributes["friendly_name"] == "Powerwall TEDAPI Powerwall 3 (2) readings"
+    assert state.attributes["role"] == "follower" and state.attributes["options"] == ["read", "not_read"]
+    # The leader has none: it is read whenever the gateway is.
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{DIN}_pack_{LEADER_SERIAL}_readings") is None
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["data"]["follower_units"] == [
+        {"name": "Powerwall 3 (2)", "part_number": "1707000-11-J", "role": "follower", "powerwall": None,
+         "read": False}]
+    assert FOLLOWER_SERIAL not in str(diagnostics)
+
+    FakePowerwall.extra_packs = FOLLOWER_VITALS  # read over the Wi-Fi fallback now
+    await _refresh(hass, entry)
+    assert hass.states.get(entity_id).state == "read"
 
 
 async def test_pack_sensors_say_their_role(hass: HomeAssistant, fake_powerwall) -> None:
@@ -216,6 +280,7 @@ async def test_single_powerwall_never_raises_it(hass: HomeAssistant, fake_powerw
     await _poll(hass, entry, FOLLOWER_MISSING_POLLS + 1)
     assert _issue(hass, entry) is None
     assert entry.runtime_data.coordinator.data["missing_powerwalls"] is None
+    assert entry.runtime_data.coordinator.data["follower_units"] == {}
 
 
 async def test_signed_on_the_hotspot_reads_followers_over_it(hass: HomeAssistant, fake_powerwall) -> None:

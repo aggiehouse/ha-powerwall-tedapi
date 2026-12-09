@@ -833,6 +833,27 @@ def _pack_attrs(d: dict[str, Any], serial: str) -> dict[str, Any]:
     return attrs
 
 
+READ_STATES = {True: "read", False: "not_read"}
+
+
+def _follower_sensor(serial: str, name: str) -> TedapiSensorEntityDescription:
+    """Whether a follower Powerwall or its expansion pack is in the readings."""
+
+    def unit(d: dict[str, Any]) -> dict[str, Any]:
+        return (d.get("follower_units") or {}).get(serial) or {}
+
+    return TedapiSensorEntityDescription(
+        key=f"pack_{serial}_readings",
+        translation_key="pack_readings",
+        translation_placeholders={"pack": name},
+        device_class=SensorDeviceClass.ENUM,
+        options=list(READ_STATES.values()),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: READ_STATES.get(unit(d).get("read")),
+        attrs_fn=lambda d: {"role": unit(d).get("role"), "part_number": unit(d).get("part_number")},
+    )
+
+
 def _pack_wear_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
     """Powerwall 3 battery counters; not on every model."""
     return [
@@ -1029,6 +1050,10 @@ async def async_setup_entry(
             if f"fan_{name}" not in known:
                 known.add(f"fan_{name}")
                 new += of_unit([_fan_sensor(name)], serials.get(f"fan_{name}"), f"fan_{name}")
+        for serial, unit in (data.get("follower_units") or {}).items():
+            if f"pack_{serial}_readings" not in known:
+                known.add(f"pack_{serial}_readings")
+                new += of_unit([_follower_sensor(serial, unit["name"])], serial)
         for serial, pack in (data.get("packs") or {}).items():
             if f"pack_{serial}" not in known:
                 known.add(f"pack_{serial}")

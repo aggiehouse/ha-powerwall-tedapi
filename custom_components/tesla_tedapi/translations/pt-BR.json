@@ -682,6 +682,20 @@
       "unit_pack_capacity": {
         "name": "Capacidade da bateria"
       },
+      "pack_readings": {
+        "name": "Leituras de {pack}",
+        "state": {
+          "read": "Lido",
+          "not_read": "Não lido"
+        }
+      },
+      "unit_pack_readings": {
+        "name": "Leituras",
+        "state": {
+          "read": "Lido",
+          "not_read": "Não lido"
+        }
+      },
       "pack_temperature": {
         "name": "Temperatura de {pack}"
       },

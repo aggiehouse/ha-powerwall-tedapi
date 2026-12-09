@@ -166,6 +166,18 @@
       "unit_pack_capacity": {
         "default": "mdi:battery-high"
       },
+      "pack_readings": {
+        "default": "mdi:battery-check-outline",
+        "state": {
+          "not_read": "mdi:battery-off-outline"
+        }
+      },
+      "unit_pack_readings": {
+        "default": "mdi:battery-check-outline",
+        "state": {
+          "not_read": "mdi:battery-off-outline"
+        }
+      },
       "alert_level": {
         "default": "mdi:shield-check-outline",
         "state": {
