@@ -1,6 +1,6 @@
 """Buttons for the local commands that end something: a battery dispatch, a
-max backup, and an off-grid run (reconnect to the grid); and one that
-postpones a battery calibration.
+max backup, and an off-grid run (reconnect to the grid); one that starts a
+max backup, and one that postpones a battery calibration.
 
 They do what the matching actions do, so they're on dashboards without a
 script. Signed connection only, like those actions. There is deliberately no
@@ -14,7 +14,7 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
 
-from .const import CALIBRATION_BUTTON_HOURS
+from .const import CALIBRATION_BUTTON_HOURS, MAX_BACKUP_BUTTON_MINUTES
 from .coordinator import TedapiConfigEntry, TedapiRuntimeData
 from .entity import AddConfigEntryEntitiesCallback, TedapiEntity
 
@@ -43,6 +43,12 @@ BUTTONS: tuple[TedapiButtonEntityDescription, ...] = (
         translation_key="stop_dispatch",
         # Also clears a dispatch left over from before a restart.
         press_fn=lambda rt: rt.dispatch.async_stop(),  # type: ignore[union-attr]
+    ),
+    TedapiButtonEntityDescription(
+        key="start_max_backup",
+        translation_key="start_max_backup",
+        # A fixed length; the action takes any. Cancel max backup ends it.
+        press_fn=lambda rt: rt.coordinator.async_max_backup(MAX_BACKUP_BUTTON_MINUTES),
     ),
     TedapiButtonEntityDescription(
         key="cancel_max_backup",

@@ -484,6 +484,9 @@
       },
       "delay_calibration": {
         "name": "Reporter la calibration de la batterie"
+      },
+      "start_max_backup": {
+        "name": "Lancer le secours maximal"
       }
     },
     "number": {

@@ -484,6 +484,9 @@
       },
       "delay_calibration": {
         "name": "Odrocz kalibrację baterii"
+      },
+      "start_max_backup": {
+        "name": "Uruchom maksymalne zasilanie awaryjne"
       }
     },
     "number": {

@@ -484,6 +484,9 @@
       },
       "delay_calibration": {
         "name": "Aplazar la calibración de la batería"
+      },
+      "start_max_backup": {
+        "name": "Iniciar respaldo máximo"
       }
     },
     "number": {

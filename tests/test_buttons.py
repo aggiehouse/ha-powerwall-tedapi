@@ -2,6 +2,8 @@
 (signed connection only)."""
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -16,6 +18,8 @@ from .conftest import FakeTedapi, local
 from .test_storm import ACCOUNT, V1R, WIFI, _eid, _refresh, _setup
 
 KEYS = ("stop_dispatch", "cancel_max_backup", "reconnect_grid")
+# Added in 2.10.0; signed connection only, like the others.
+NEW_KEYS = ("start_max_backup", "delay_calibration")
 
 
 async def _press(hass: HomeAssistant, key: str) -> None:
@@ -43,7 +47,7 @@ async def test_entity_ids_match_the_docs(hass: HomeAssistant, fake_powerwall) ->
 
 async def test_no_buttons_over_wifi(hass: HomeAssistant, fake_powerwall) -> None:
     await _setup(hass, {**WIFI, **ACCOUNT})
-    assert all(_eid(hass, "button", key) is None for key in KEYS)
+    assert all(_eid(hass, "button", key) is None for key in KEYS + NEW_KEYS)
 
 
 async def test_stop_dispatch(hass: HomeAssistant, fake_powerwall) -> None:
@@ -80,6 +84,29 @@ async def test_cancel_max_backup(hass: HomeAssistant, fake_powerwall) -> None:
     assert hass.states.get(event).state == "off"
 
 
+async def test_start_max_backup_button(hass: HomeAssistant, fake_powerwall) -> None:
+    """2.10.0: starts a max backup of 24 hours; Cancel max backup ends it."""
+    await _setup(hass, V1R)
+    entity_id = _eid(hass, "button", "start_max_backup")
+    assert entity_id == "button.powerwall_tedapi_start_max_backup"
+    assert hass.states.get(entity_id).name == "Powerwall TEDAPI Start max backup"
+    await _press(hass, "start_max_backup")
+    assert local(fake_powerwall).writes[-1] == ("max_backup", 24 * 3600)
+    event = _eid(hass, "binary_sensor", "backup_event")
+    assert hass.states.get(event).state == "on"
+    await _press(hass, "cancel_max_backup")
+    assert local(fake_powerwall).writes[-1] == ("max_backup", None)
+    assert hass.states.get(event).state == "off"
+
+
+async def test_start_max_backup_button_refused(hass: HomeAssistant, fake_powerwall) -> None:
+    await _setup(hass, V1R)
+    with (patch.object(fake_powerwall, "schedule_max_backup", lambda self, duration_seconds=7200: False),
+          pytest.raises(HomeAssistantError) as err):
+        await _press(hass, "start_max_backup")
+    assert err.value.translation_key == "backup_event_refused"
+
+
 async def test_reconnect_grid(hass: HomeAssistant, fake_powerwall) -> None:
     await _setup(hass, V1R)
     ended = async_capture_events(hass, EVENT_OFF_GRID_ENDED)
@@ -109,7 +136,7 @@ async def test_buttons_unavailable_without_the_gateway(hass: HomeAssistant, fake
     entry.runtime_data.coordinator._pw = None
     await _refresh(hass, entry)
     assert entry.runtime_data.coordinator.last_update_success
-    for key in KEYS:
+    for key in KEYS + NEW_KEYS:
         assert hass.states.get(_eid(hass, "button", key)).state == STATE_UNAVAILABLE
     fake_powerwall.fail_local = False
     await _refresh(hass, entry)
@@ -163,11 +190,6 @@ async def test_delay_calibration_button_says_when_the_firmware_refuses(hass: Hom
     with pytest.raises(HomeAssistantError) as err:
         await _press(hass, "delay_calibration")
     assert err.value.translation_key == "not_supported_by_firmware"
-
-
-async def test_no_delay_calibration_button_over_wifi(hass: HomeAssistant, fake_powerwall) -> None:
-    await _setup(hass, {**WIFI, **ACCOUNT})
-    assert _eid(hass, "button", "delay_calibration") is None
 
 
 def test_parallel_updates() -> None:

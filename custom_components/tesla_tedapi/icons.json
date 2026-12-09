@@ -56,6 +56,9 @@
       },
       "delay_calibration": {
         "default": "mdi:battery-clock-outline"
+      },
+      "start_max_backup": {
+        "default": "mdi:shield-plus-outline"
       }
     },
     "number": {

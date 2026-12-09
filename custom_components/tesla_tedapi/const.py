@@ -236,6 +236,8 @@ TARIFF_PENDING_MAX = 8
 # often, and right after one is started or cancelled here.
 BACKUP_EVENTS_SECONDS = 300
 MAX_BACKUP_MAX_MINUTES = 2880
+# How long the Start max backup button holds the battery full (24 hours).
+MAX_BACKUP_BUTTON_MINUTES = 1440
 # Consecutive failures before asking the user to sign in or re-register.
 CLOUD_AUTH_FAILURES = 3
 KEY_REFUSED_POLLS = 10

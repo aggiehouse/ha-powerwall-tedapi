@@ -164,6 +164,8 @@ Start a backup event, the same command Storm Watch uses: the Powerwall charges t
 | `duration_minutes` | Yes | 1–2880 (48 hours). |
 | `config_entry_id` | No | Only with several Powerwalls. |
 
+The **Start max backup** [button](entities.md#buttons) starts one of 24 hours.
+
 ```yaml
 # Keep the battery full for 6 hours when a severe weather warning arrives
 action: tesla_tedapi.start_max_backup
