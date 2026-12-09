@@ -77,6 +77,20 @@ async def test_with_the_login_nothing_changes(hass: HomeAssistant, fake_powerwal
     assert (await async_get_config_entry_diagnostics(hass, entry))["customer_login"] is True
 
 
+async def test_counters_read_before_are_dropped(hass: HomeAssistant, fake_powerwall) -> None:
+    """An entry switched to the connection without the login: the counters
+    it read before must not stay, frozen, in what it publishes."""
+    entry = await _setup(hass, V1R)
+    assert entry.runtime_data.coordinator.data["energy"]["grid_energy_imported"] == 1000.0
+    hass.config_entries.async_update_entry(entry, data={**V1R, "customer_login": False})
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data.coordinator
+    assert coordinator.customer_login is False
+    assert set(coordinator.data["energy"].values()) == {None}
+    assert coordinator._energy_last == {}
+    assert coordinator.flows.own_use == 0.0
+
+
 async def test_a_gateway_that_wants_the_login_asks_for_the_password(hass: HomeAssistant, fake_powerwall,
                                                                     fake_gateway) -> None:
     """It answers "log in first": Home Assistant asks for the password, and

@@ -1312,11 +1312,14 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                       grid_status: str | None) -> dict[str, Any]:
         """Lifetime energy, capacity, temperatures, alerts and backup time.
         Each read is independent so one failing never blocks the rest."""
-        energy: dict[str, float | None] = {}
-        for key, (section, fld) in ENERGY_COUNTERS.items():
-            value = (aggregates.get(section) or {}).get(fld)
-            self._take_energy(key, value)
-            energy[key] = self._energy_last.get(key)
+        # Without the customer login the gateway never gives the counters:
+        # they stay empty, also for an entry that read them before.
+        energy: dict[str, float | None] = dict.fromkeys(ENERGY_COUNTERS)
+        if self.counters_supported:
+            for key, (section, fld) in ENERGY_COUNTERS.items():
+                value = (aggregates.get(section) or {}).get(fld)
+                self._take_energy(key, value)
+                energy[key] = self._energy_last.get(key)
 
         full_wh = remaining_wh = None
         try:
@@ -1870,7 +1873,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.daily.restore(stored.get("daily") or {})
         # The counters before the restart, so a lower first reading is checked too.
         for key, kwh in self.daily.last.items():
-            if key in ENERGY_COUNTERS and kwh > 0:
+            if self.counters_supported and key in ENERGY_COUNTERS and kwh > 0:
                 self._energy_last.setdefault(key, kwh)
         self.battery_net.restore(stored.get("battery_net") or {})
         self.grid_check.restore(stored.get("grid_check") or {})
