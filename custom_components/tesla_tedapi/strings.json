@@ -665,6 +665,12 @@
       "unit_pack_capacity": {
         "name": "Battery capacity"
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Inverter heatsink temperature"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Inverter heatsink temperature"
+      },
       "pack_temperature": {
         "name": "{pack} temperature"
       },
