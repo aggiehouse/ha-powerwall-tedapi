@@ -239,7 +239,7 @@ async def test_pw2_heatsink_sensor_discovery(hass: HomeAssistant, fake_powerwall
     assert state.attributes["device_class"] == "temperature"
     assert state.attributes["state_class"] == "measurement"
     for temperature in (-5.5, 0, 5.5, -0.1):
-        def reading():
+        def reading(temperature=temperature):
             return {**original(), f"TEPINV--{part}--{serial}": {"PINV_HeatsinkTemp": temperature}}
 
         pw.vitals = reading
