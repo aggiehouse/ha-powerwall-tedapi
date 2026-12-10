@@ -15,6 +15,7 @@
 - **Several Powerwall 3s:** a follower Powerwall the signed connection can't read is now listed from the gateway's configuration, with a ***Pack* readings** sensor that says *Read* or *Not read*, for its expansion packs too. With one device per Powerwall it has its device from the start, and its fans and solar inputs go straight onto it ([Setup](docs/setup.md#several-powerwalls)).
 - **Own use energy**: a sensor for what the Powerwall uses itself (conversion and standby), in kWh for charts and the Utility Meter helper. It replaces the template sensor from the Dashboards page, which can go ([Entities](docs/entities.md#energy-flows)).
 - *Pack* capacity sensors say what each pack is: the new `role` attribute is `leader`, `follower`, `powerwall` (behind a separate gateway) or `expansion`, and an expansion pack names its Powerwall in `powerwall`. Downloaded diagnostics list every unit in the gateway's configuration, also one that isn't read.
+- **Powerwall 2 inverter temperature:** a *Pack* inverter heatsink temperature sensor for each Powerwall 2 whose gateway reports it ([Entities](docs/entities.md#battery); #50, thanks [@aggiehouse](https://github.com/aggiehouse)).
 - **Solar input** sensors are made for an input once it produces 20 W. A voltage or a state alone no longer counts: on inputs with nothing connected those came and went, and the sensors were made and then removed again at the next restart.
 - Alerts: descriptions for 12 codes seen on a Powerwall 3 with an Expansion Pack on firmware 26.42.1 and 26.42.2: `PWS_a008_MciPvIrrationalDEF`, `PWS_a039_PvUnavailable`, `PCH_a032_invLostCurrentControl` and the arc-fault detector's codes (`PWS_a010`, `a011`, `a022`, `a023`, `a026`, `a067`, `a068`, `a083`, `a088`). Tesla doesn't say what they mean, so the descriptions only restate the codes; all are notices except `PWS_a010_AfciFault`, a warning ([Alerts](docs/alerts.md); #49, thanks [@shaggyblue](https://github.com/shaggyblue)).
 - Alerts: `ChargeOnlyFromSolarOverride` said the opposite of what it means. It's listed while charging from the grid is allowed, and now reads *Grid charging allowed* (was *Solar-only charging*). An automation that matches the old text needs the new one.
@@ -23,7 +24,6 @@
 
 ## 2.9.1
 
-- Individual Powerwall 2 inverter heatsink temperature diagnostics, when reported by the gateway, with no additional polling ([Entities](docs/entities.md)).
 - **Home Assistant 2026.1 or newer is required** (was 2025.11).
 - **Calibration alert** blueprint: a notification when the Powerwall starts calibrating its battery, with buttons to postpone it or let it run. Needs the Companion app for the buttons and a signed connection to postpone ([Automations](docs/automations.md#blueprints); #42, thanks [@BJReplay](https://github.com/BJReplay) for the idea and the first version).
 - **Battery calibrating** now follows a calibration on a Powerwall 3, which never reports `BatteryCalibration`, and says when it started and how the last one ended ([Alerts](docs/alerts.md#battery-calibration); #42, thanks [@GSV3MiaC](https://github.com/GSV3MiaC)).

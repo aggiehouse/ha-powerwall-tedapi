@@ -727,7 +727,7 @@
         }
       },
       "pack_heatsink_temperature": {
-        "name": "{pack} Inverter heatsink temperature"
+        "name": "{pack} inverter heatsink temperature"
       },
       "unit_pack_heatsink_temperature": {
         "name": "Inverter heatsink temperature"
