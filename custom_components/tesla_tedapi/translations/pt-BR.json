@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Adiamentos de calibração restantes"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} inverter power"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Inverter power"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} inverter charging power"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Inverter charging power"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} inverter discharging power"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Inverter discharging power"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} inverter L1 voltage"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Inverter L1 voltage"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} inverter L2 voltage"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Inverter L2 voltage"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} inverter line-to-line voltage"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Inverter line-to-line voltage"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} inverter frequency"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Inverter frequency"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} nominal inverter power"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Nominal inverter power"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} available charging power"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Available charging power"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} available discharging power"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Available discharging power"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} power limiting reason"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Power limiting reason"
       }
     },
     "switch": {
