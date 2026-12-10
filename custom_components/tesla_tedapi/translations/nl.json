@@ -726,6 +726,12 @@
           "not_read": "Niet gelezen"
         }
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Koellichaamtemperatuur omvormer"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Koellichaamtemperatuur omvormer"
+      },
       "pack_temperature": {
         "name": "{pack} temperatuur"
       },

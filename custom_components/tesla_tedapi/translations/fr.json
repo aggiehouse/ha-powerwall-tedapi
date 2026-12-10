@@ -726,6 +726,12 @@
           "not_read": "Non lu"
         }
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Température du dissipateur de l'onduleur"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Température du dissipateur de l'onduleur"
+      },
       "pack_temperature": {
         "name": "Température {pack}"
       },

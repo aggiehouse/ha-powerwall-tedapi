@@ -726,6 +726,12 @@
           "not_read": "Not read"
         }
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Inverter heatsink temperature"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Inverter heatsink temperature"
+      },
       "pack_temperature": {
         "name": "{pack} temperature"
       },

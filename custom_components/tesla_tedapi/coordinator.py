@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
+import math
 import os
 import time
 from typing import TYPE_CHECKING, Any
@@ -440,6 +441,17 @@ def name_units(packs: dict[str, dict[str, Any]], followers: dict[str, dict[str, 
             for serial, unit in followers.items() if serial in names}
 
 
+def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
+    """Read a PW2 inverter heatsink by its matching pack part and serial."""
+    block = vitals.get(f"TEPINV--{part}--{serial}")
+    if not isinstance(block, dict):
+        return None
+    value = block.get("PINV_HeatsinkTemp")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value)
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -473,6 +485,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             "temp_max": temp(d.get("HVP_PackTempMax"))
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
+            "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
             # Wear (Powerwall 3): already in kWh.

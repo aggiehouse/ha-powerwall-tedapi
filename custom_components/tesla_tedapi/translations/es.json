@@ -726,6 +726,12 @@
           "not_read": "No leído"
         }
       },
+      "pack_heatsink_temperature": {
+        "name": "{pack} Temperatura del disipador del inversor"
+      },
+      "unit_pack_heatsink_temperature": {
+        "name": "Temperatura del disipador del inversor"
+      },
       "pack_temperature": {
         "name": "Temperatura de {pack}"
       },
