@@ -919,6 +919,24 @@ def _pack_heatsink_sensor(serial: str, name: str) -> TedapiSensorEntityDescripti
     )
 
 
+def _pack_thermal_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
+    """Experimental cell temperatures and raw fan telemetry."""
+    return [
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_{field}",
+            translation_key=f"pack_{field}",
+            translation_placeholders={"pack": name},
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS if field.startswith("cell_temp") else None,
+            device_class=SensorDeviceClass.TEMPERATURE if field.startswith("cell_temp") else None,
+            state_class=SensorStateClass.MEASUREMENT,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda d, sn=serial, f=field: _pack(d, sn).get(f),
+        )
+        for field in ("cell_temp_min", "cell_temp_max", "fan_duty", "fan_feedback",
+                      "fan2_duty", "fan2_feedback", "fan_current")
+    ]
+
+
 def _unit_named(description: TedapiSensorEntityDescription) -> TedapiSensorEntityDescription:
     """The name of a per-unit sensor on its unit's device (#24): the device
     name says which Powerwall it is, so the entity name drops the pack name
@@ -1044,6 +1062,11 @@ async def async_setup_entry(
             if key not in known and (pack.get("inverter_heatsink_temp") is not None or _registered(key)):
                 known.add(key)
                 new += of_unit([_pack_heatsink_sensor(serial, pack["name"])], serial)
+            for description in _pack_thermal_sensors(serial, pack["name"]):
+                field = description.key.removeprefix(f"pack_{serial}_")
+                if description.key not in known and (pack.get(field) is not None or _registered(description.key)):
+                    known.add(description.key)
+                    new += of_unit([description], serial)
             if f"pack_{serial}_wear" not in known and pack.get("discharged_kwh") is not None:
                 known.add(f"pack_{serial}_wear")
                 new += of_unit(_pack_wear_sensors(serial, pack["name"]), serial)

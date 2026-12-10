@@ -115,6 +115,7 @@ from .fleet import FleetBackup, FleetTimeout, entry_api, provider_label
 from .flows import EnergyFlows
 from .outages import OutageTracker
 from .privacy import scrub
+from .pw2_thermal import read_thermal
 from .readtimes import ReadTimes, is_timeout
 from .texts import texts as shared_texts
 from .wear import CapacityTrend
@@ -1329,6 +1330,16 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception:  # noqa: BLE001
             pass
 
+        packs = _extract_packs(vitals)
+        if any(pack["part_number"].startswith("3012170-") for pack in packs.values()):
+            try:
+                thermal = read_thermal(pw)
+            except Exception:  # noqa: BLE001
+                thermal = {}
+            for serial, pack in packs.items():
+                if serial in thermal:
+                    pack.update(thermal[serial])
+
         return {
             "energy": energy,
             "missing_powerwalls": _missing_powerwalls(config, vitals),
@@ -1336,7 +1347,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "battery_full_kwh": round(full_wh / 1000, 2) if num(full_wh) and full_wh > 0 else None,
             "battery_remaining_kwh": round(remaining_wh / 1000, 2) if num(remaining_wh) else None,
             "battery_usable_kwh": round(usable_wh / 1000, 2) if usable_wh is not None else None,
-            "packs": name_packs(_extract_packs(vitals), self._pack_names, self.din, _pack_count(config)),
+            "packs": name_packs(packs, self._pack_names, self.din, _pack_count(config)),
             "inverter_ambient_temp": _extract_pinv_value(vitals, "PCH_AmbientTemp", din=self.din),
             "inverter_heatsink_temp": _extract_pinv_value(vitals, "PCH_heatsinkTemp", din=self.din),
             "inverter_temps": _extract_follower_inverter_temps(vitals, self.din),

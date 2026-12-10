@@ -896,6 +896,48 @@
       },
       "calibration_delays_left": {
         "name": "Rinvii di calibrazione rimasti"
+      },
+      "pack_cell_temp_min": {
+        "name": "{pack} Minimum cell temperature"
+      },
+      "unit_pack_cell_temp_min": {
+        "name": "Minimum cell temperature"
+      },
+      "pack_cell_temp_max": {
+        "name": "{pack} Maximum cell temperature"
+      },
+      "unit_pack_cell_temp_max": {
+        "name": "Maximum cell temperature"
+      },
+      "pack_fan_duty": {
+        "name": "{pack} Fan 1 duty (raw)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Fan 1 duty (raw)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Fan 1 feedback (raw)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Fan 1 feedback (raw)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Fan 2 duty (raw)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Fan 2 duty (raw)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Fan 2 feedback (raw)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Fan 2 feedback (raw)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Fan current (raw)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Fan current (raw)"
       }
     },
     "switch": {
