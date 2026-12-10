@@ -56,7 +56,7 @@ def extract_thermal(payload: dict) -> dict[str, dict[str, float | None]]:
 
 def read_thermal(pw: Any) -> dict[str, dict[str, float | None]]:
     """Request seven extra signals on the extensible legacy query only."""
-    from pypowerwall.tedapi import TEDAPIApiVersion, QueryRole, tedapi_pb2  # noqa: PLC0415
+    from pypowerwall.tedapi import QueryRole, TEDAPIApiVersion, tedapi_pb2  # noqa: PLC0415
 
     ted = getattr(pw, "tedapi", None)
     if ted is None or ted.tedapi_api_version != TEDAPIApiVersion.V2024_06:
