@@ -40,7 +40,6 @@ from .alerts import (
 )
 from .battery_net import NetBatteryEnergy
 from .client import local_kwargs
-from .pw2_thermal import read_thermal
 from .cloud import CloudBackend, OwnerSettings, live_grid_status, live_readings, live_time, wall_connectors
 from .const import (
     APP_HIDDEN_PCT,
@@ -116,6 +115,7 @@ from .fleet import FleetBackup, FleetTimeout, entry_api, provider_label
 from .flows import EnergyFlows
 from .outages import OutageTracker
 from .privacy import scrub
+from .pw2_thermal import read_thermal
 from .readtimes import ReadTimes, is_timeout
 from .texts import texts as shared_texts
 from .wear import CapacityTrend
