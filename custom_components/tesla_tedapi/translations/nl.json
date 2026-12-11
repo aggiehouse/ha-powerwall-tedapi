@@ -962,70 +962,70 @@
         "name": "Resterende kalibratie-uitstellen"
       },
       "pack_inverter_power": {
-        "name": "{pack} inverter power"
+        "name": "{pack} omvormervermogen"
       },
       "unit_pack_inverter_power": {
-        "name": "Inverter power"
+        "name": "Omvormervermogen"
       },
       "pack_inverter_charge_power": {
-        "name": "{pack} inverter charging power"
+        "name": "{pack} laadvermogen omvormer"
       },
       "unit_pack_inverter_charge_power": {
-        "name": "Inverter charging power"
+        "name": "Laadvermogen omvormer"
       },
       "pack_inverter_discharge_power": {
-        "name": "{pack} inverter discharging power"
+        "name": "{pack} ontlaadvermogen omvormer"
       },
       "unit_pack_inverter_discharge_power": {
-        "name": "Inverter discharging power"
+        "name": "Ontlaadvermogen omvormer"
       },
       "pack_inverter_voltage_l1": {
-        "name": "{pack} inverter L1 voltage"
+        "name": "{pack} omvormerspanning L1"
       },
       "unit_pack_inverter_voltage_l1": {
-        "name": "Inverter L1 voltage"
+        "name": "Omvormerspanning L1"
       },
       "pack_inverter_voltage_l2": {
-        "name": "{pack} inverter L2 voltage"
+        "name": "{pack} omvormerspanning L2"
       },
       "unit_pack_inverter_voltage_l2": {
-        "name": "Inverter L2 voltage"
+        "name": "Omvormerspanning L2"
       },
       "pack_inverter_voltage": {
-        "name": "{pack} inverter line-to-line voltage"
+        "name": "{pack} omvormerspanning tussen fasen"
       },
       "unit_pack_inverter_voltage": {
-        "name": "Inverter line-to-line voltage"
+        "name": "Omvormerspanning tussen fasen"
       },
       "pack_inverter_frequency": {
-        "name": "{pack} inverter frequency"
+        "name": "{pack} omvormerfrequentie"
       },
       "unit_pack_inverter_frequency": {
-        "name": "Inverter frequency"
+        "name": "Omvormerfrequentie"
       },
       "pack_inverter_nominal_power": {
-        "name": "{pack} nominal inverter power"
+        "name": "{pack} nominaal omvormervermogen"
       },
       "unit_pack_inverter_nominal_power": {
-        "name": "Nominal inverter power"
+        "name": "Nominaal omvormervermogen"
       },
       "pack_available_charge_power": {
-        "name": "{pack} available charging power"
+        "name": "{pack} beschikbaar laadvermogen"
       },
       "unit_pack_available_charge_power": {
-        "name": "Available charging power"
+        "name": "Beschikbaar laadvermogen"
       },
       "pack_available_discharge_power": {
-        "name": "{pack} available discharging power"
+        "name": "{pack} beschikbaar ontlaadvermogen"
       },
       "unit_pack_available_discharge_power": {
-        "name": "Available discharging power"
+        "name": "Beschikbaar ontlaadvermogen"
       },
       "pack_power_limiter": {
-        "name": "{pack} power limiting reason"
+        "name": "{pack} reden vermogensbegrenzing"
       },
       "unit_pack_power_limiter": {
-        "name": "Power limiting reason"
+        "name": "Reden vermogensbegrenzing"
       }
     },
     "switch": {
