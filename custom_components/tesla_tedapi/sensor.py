@@ -919,6 +919,39 @@ def _pack_heatsink_sensor(serial: str, name: str) -> TedapiSensorEntityDescripti
     )
 
 
+def _pack_electrical_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
+    """Individual Powerwall 2 electrical measurements."""
+    power = (SensorDeviceClass.POWER, UnitOfPower.WATT)
+    voltage = (SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT)
+    fields = {
+        "inverter_power": power,
+        "inverter_charge_power": power,
+        "inverter_discharge_power": power,
+        "inverter_voltage_l1": voltage,
+        "inverter_voltage_l2": voltage,
+        "inverter_voltage": voltage,
+        "inverter_frequency": (SensorDeviceClass.FREQUENCY, UnitOfFrequency.HERTZ),
+        "inverter_nominal_power": power,
+        "available_charge_power": power,
+        "available_discharge_power": power,
+        "power_limiter": (None, None),
+    }
+    return [
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_{field}",
+            translation_key=f"pack_{field}",
+            translation_placeholders={"pack": name},
+            device_class=device_class,
+            native_unit_of_measurement=unit,
+            state_class=SensorStateClass.MEASUREMENT if unit else None,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda d, sn=serial, f=field: _pack(d, sn).get(f),
+        )
+        for field, (device_class, unit) in fields.items()
+    ]
+
+
+
 def _pack_thermal_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
     """Experimental cell temperatures and raw fan telemetry."""
     return [
@@ -1062,6 +1095,11 @@ async def async_setup_entry(
             if key not in known and (pack.get("inverter_heatsink_temp") is not None or _registered(key)):
                 known.add(key)
                 new += of_unit([_pack_heatsink_sensor(serial, pack["name"])], serial)
+            for description in _pack_electrical_sensors(serial, pack["name"]):
+                field = description.key.removeprefix(f"pack_{serial}_")
+                if description.key not in known and (pack.get(field) is not None or _registered(description.key)):
+                    known.add(description.key)
+                    new += of_unit([description], serial)
             for description in _pack_thermal_sensors(serial, pack["name"]):
                 field = description.key.removeprefix(f"pack_{serial}_")
                 if description.key not in known and (pack.get(field) is not None or _registered(description.key)):
