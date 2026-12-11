@@ -962,70 +962,70 @@
         "name": "Verbleibende Kalibrierungsaufschübe"
       },
       "pack_inverter_power": {
-        "name": "{pack} inverter power"
+        "name": "{pack} wechselrichterleistung"
       },
       "unit_pack_inverter_power": {
-        "name": "Inverter power"
+        "name": "Wechselrichterleistung"
       },
       "pack_inverter_charge_power": {
-        "name": "{pack} inverter charging power"
+        "name": "{pack} wechselrichter-Ladeleistung"
       },
       "unit_pack_inverter_charge_power": {
-        "name": "Inverter charging power"
+        "name": "Wechselrichter-Ladeleistung"
       },
       "pack_inverter_discharge_power": {
-        "name": "{pack} inverter discharging power"
+        "name": "{pack} wechselrichter-Entladeleistung"
       },
       "unit_pack_inverter_discharge_power": {
-        "name": "Inverter discharging power"
+        "name": "Wechselrichter-Entladeleistung"
       },
       "pack_inverter_voltage_l1": {
-        "name": "{pack} inverter L1 voltage"
+        "name": "{pack} wechselrichterspannung L1"
       },
       "unit_pack_inverter_voltage_l1": {
-        "name": "Inverter L1 voltage"
+        "name": "Wechselrichterspannung L1"
       },
       "pack_inverter_voltage_l2": {
-        "name": "{pack} inverter L2 voltage"
+        "name": "{pack} wechselrichterspannung L2"
       },
       "unit_pack_inverter_voltage_l2": {
-        "name": "Inverter L2 voltage"
+        "name": "Wechselrichterspannung L2"
       },
       "pack_inverter_voltage": {
-        "name": "{pack} inverter line-to-line voltage"
+        "name": "{pack} wechselrichter-Leiterspannung"
       },
       "unit_pack_inverter_voltage": {
-        "name": "Inverter line-to-line voltage"
+        "name": "Wechselrichter-Leiterspannung"
       },
       "pack_inverter_frequency": {
-        "name": "{pack} inverter frequency"
+        "name": "{pack} wechselrichterfrequenz"
       },
       "unit_pack_inverter_frequency": {
-        "name": "Inverter frequency"
+        "name": "Wechselrichterfrequenz"
       },
       "pack_inverter_nominal_power": {
-        "name": "{pack} nominal inverter power"
+        "name": "{pack} wechselrichter-Nennleistung"
       },
       "unit_pack_inverter_nominal_power": {
-        "name": "Nominal inverter power"
+        "name": "Wechselrichter-Nennleistung"
       },
       "pack_available_charge_power": {
-        "name": "{pack} available charging power"
+        "name": "{pack} verfügbare Ladeleistung"
       },
       "unit_pack_available_charge_power": {
-        "name": "Available charging power"
+        "name": "Verfügbare Ladeleistung"
       },
       "pack_available_discharge_power": {
-        "name": "{pack} available discharging power"
+        "name": "{pack} verfügbare Entladeleistung"
       },
       "unit_pack_available_discharge_power": {
-        "name": "Available discharging power"
+        "name": "Verfügbare Entladeleistung"
       },
       "pack_power_limiter": {
-        "name": "{pack} power limiting reason"
+        "name": "{pack} grund der Leistungsbegrenzung"
       },
       "unit_pack_power_limiter": {
-        "name": "Power limiting reason"
+        "name": "Grund der Leistungsbegrenzung"
       }
     },
     "switch": {
