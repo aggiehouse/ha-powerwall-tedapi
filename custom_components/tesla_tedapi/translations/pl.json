@@ -962,70 +962,70 @@
         "name": "Pozostałe odroczenia kalibracji"
       },
       "pack_inverter_power": {
-        "name": "{pack} inverter power"
+        "name": "{pack} moc falownika"
       },
       "unit_pack_inverter_power": {
-        "name": "Inverter power"
+        "name": "Moc falownika"
       },
       "pack_inverter_charge_power": {
-        "name": "{pack} inverter charging power"
+        "name": "{pack} moc ładowania falownika"
       },
       "unit_pack_inverter_charge_power": {
-        "name": "Inverter charging power"
+        "name": "Moc ładowania falownika"
       },
       "pack_inverter_discharge_power": {
-        "name": "{pack} inverter discharging power"
+        "name": "{pack} moc rozładowania falownika"
       },
       "unit_pack_inverter_discharge_power": {
-        "name": "Inverter discharging power"
+        "name": "Moc rozładowania falownika"
       },
       "pack_inverter_voltage_l1": {
-        "name": "{pack} inverter L1 voltage"
+        "name": "{pack} napięcie L1 falownika"
       },
       "unit_pack_inverter_voltage_l1": {
-        "name": "Inverter L1 voltage"
+        "name": "Napięcie L1 falownika"
       },
       "pack_inverter_voltage_l2": {
-        "name": "{pack} inverter L2 voltage"
+        "name": "{pack} napięcie L2 falownika"
       },
       "unit_pack_inverter_voltage_l2": {
-        "name": "Inverter L2 voltage"
+        "name": "Napięcie L2 falownika"
       },
       "pack_inverter_voltage": {
-        "name": "{pack} inverter line-to-line voltage"
+        "name": "{pack} napięcie międzyfazowe falownika"
       },
       "unit_pack_inverter_voltage": {
-        "name": "Inverter line-to-line voltage"
+        "name": "Napięcie międzyfazowe falownika"
       },
       "pack_inverter_frequency": {
-        "name": "{pack} inverter frequency"
+        "name": "{pack} częstotliwość falownika"
       },
       "unit_pack_inverter_frequency": {
-        "name": "Inverter frequency"
+        "name": "Częstotliwość falownika"
       },
       "pack_inverter_nominal_power": {
-        "name": "{pack} nominal inverter power"
+        "name": "{pack} moc znamionowa falownika"
       },
       "unit_pack_inverter_nominal_power": {
-        "name": "Nominal inverter power"
+        "name": "Moc znamionowa falownika"
       },
       "pack_available_charge_power": {
-        "name": "{pack} available charging power"
+        "name": "{pack} dostępna moc ładowania"
       },
       "unit_pack_available_charge_power": {
-        "name": "Available charging power"
+        "name": "Dostępna moc ładowania"
       },
       "pack_available_discharge_power": {
-        "name": "{pack} available discharging power"
+        "name": "{pack} dostępna moc rozładowania"
       },
       "unit_pack_available_discharge_power": {
-        "name": "Available discharging power"
+        "name": "Dostępna moc rozładowania"
       },
       "pack_power_limiter": {
-        "name": "{pack} power limiting reason"
+        "name": "{pack} przyczyna ograniczenia mocy"
       },
       "unit_pack_power_limiter": {
-        "name": "Power limiting reason"
+        "name": "Przyczyna ograniczenia mocy"
       }
     },
     "switch": {
