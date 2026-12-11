@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Pozostałe odroczenia kalibracji"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} moc falownika"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Moc falownika"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} moc ładowania falownika"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Moc ładowania falownika"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} moc rozładowania falownika"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Moc rozładowania falownika"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} napięcie L1 falownika"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Napięcie L1 falownika"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} napięcie L2 falownika"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Napięcie L2 falownika"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} napięcie międzyfazowe falownika"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Napięcie międzyfazowe falownika"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} częstotliwość falownika"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Częstotliwość falownika"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} moc znamionowa falownika"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Moc znamionowa falownika"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} dostępna moc ładowania"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Dostępna moc ładowania"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} dostępna moc rozładowania"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Dostępna moc rozładowania"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} przyczyna ograniczenia mocy"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Przyczyna ograniczenia mocy"
       }
     },
     "switch": {

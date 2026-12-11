@@ -452,6 +452,39 @@ def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
     return float(value)
 
 
+def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
+    """Read individual PW2 electrical measurements without another request."""
+    if not part.startswith("3012170-"):
+        return {}
+    inverter = vitals.get(f"TEPINV--{part}--{serial}")
+    pod = vitals.get(f"TEPOD--{part}--{serial}")
+    inverter = inverter if isinstance(inverter, dict) else {}
+    pod = pod if isinstance(pod, dict) else {}
+
+    def number(block, key):
+        value = block.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return None
+        return float(value)
+
+    power = number(inverter, "PINV_Pout")
+    watts = power * 1000 if power is not None else None
+    limiter = inverter.get("PINV_PowerLimiter")
+    return {
+        "inverter_power": watts,
+        "inverter_charge_power": max(-watts, 0) if watts is not None else None,
+        "inverter_discharge_power": max(watts, 0) if watts is not None else None,
+        "inverter_voltage_l1": number(inverter, "PINV_VSplit1"),
+        "inverter_voltage_l2": number(inverter, "PINV_VSplit2"),
+        "inverter_voltage": number(inverter, "PINV_Vout"),
+        "inverter_frequency": number(inverter, "PINV_Fout"),
+        "inverter_nominal_power": number(inverter, "PINV_Pnom"),
+        "available_charge_power": number(pod, "POD_available_charge_power"),
+        "available_discharge_power": number(pod, "POD_available_dischg_power"),
+        "power_limiter": limiter if isinstance(limiter, str) and limiter else None,
+    }
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -486,6 +519,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
             "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
+            **_pw2_electrical(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
             # Wear (Powerwall 3): already in kWh.

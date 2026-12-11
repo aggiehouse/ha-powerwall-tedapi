@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Adiamentos de calibração restantes"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} potência do inversor"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Potência do inversor"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} potência de carga do inversor"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Potência de carga do inversor"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} potência de descarga do inversor"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Potência de descarga do inversor"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} tensão L1 do inversor"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Tensão L1 do inversor"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} tensão L2 do inversor"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Tensão L2 do inversor"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} tensão entre linhas do inversor"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Tensão entre linhas do inversor"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} frequência do inversor"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Frequência do inversor"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} potência nominal do inversor"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Potência nominal do inversor"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} potência de carga disponível"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Potência de carga disponível"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} potência de descarga disponível"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Potência de descarga disponível"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} motivo da limitação de potência"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Motivo da limitação de potência"
       }
     },
     "switch": {
