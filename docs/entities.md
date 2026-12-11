@@ -305,6 +305,22 @@ All diagnostic 🩺.
 | Firmware version | `sensor.powerwall_tedapi_firmware_version` | For example `26.34.1`. Attributes: `build`, `previous_version`, `updated_at`. The last two stay empty until the integration has seen a firmware update. |
 | Gateway last started | `sensor.powerwall_tedapi_gateway_last_started` | When the gateway last restarted. |
 
+### Powerwall 2 electrical diagnostics
+
+One set per Powerwall 2, when the gateway reports the corresponding values. These read-only diagnostic sensors use the existing vitals reading, matched by part and serial. They are placed on the individual battery device when that option is enabled. Missing readings are not treated as zero.
+
+| Sensor | Unit | Meaning |
+|---|---|---|
+| Inverter power | W | Signed AC inverter power; positive for discharge, negative for charge. |
+| Inverter charging / discharging power | W | Nonnegative directional values derived from inverter power. |
+| Inverter L1 / L2 voltage | V | Individual line-to-neutral readings. |
+| Inverter line-to-line voltage | V | Reported inverter output voltage. |
+| Inverter frequency | Hz | Reported inverter output frequency. |
+| Nominal inverter power | W | Internal reported nominal power, not a continuous output rating. |
+| Available charging / discharging power | W | Internal pack power limits, not necessarily permitted continuous AC power. |
+| Power limiting reason | — | Raw inverter power-limiter state. |
+
+
 ## Network, site limits and keys
 
 Read from the gateway every 5 minutes (the site limits with each full read where the integration reads the gateway's settings). Each entity appears once the gateway first reports it.
