@@ -1001,6 +1001,24 @@ def _pack_electrical_sensors(serial: str, name: str) -> list[TedapiSensorEntityD
     ]
 
 
+def _pack_inverter_energy_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
+    """Powerwall 2 inverter lifetime counters, in kWh."""
+    return [
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_{field}",
+            translation_key=f"pack_{field}",
+            translation_placeholders={"pack": name},
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            suggested_display_precision=2,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda d, sn=serial, f=field: _pack(d, sn).get(f),
+        )
+        for field in ("inverter_energy_charged", "inverter_energy_discharged", "inverter_energy_throughput")
+    ]
+
+
 def _unit_named(description: TedapiSensorEntityDescription) -> TedapiSensorEntityDescription:
     """The name of a per-unit sensor on its unit's device (#24): the device
     name says which Powerwall it is, so the entity name drops the pack name
@@ -1135,6 +1153,11 @@ async def async_setup_entry(
                 known.add(key)
                 new += of_unit([_pack_heatsink_sensor(serial, pack["name"])], serial)
             for description in _pack_electrical_sensors(serial, pack["name"]):
+                field = description.key.removeprefix(f"pack_{serial}_")
+                if description.key not in known and (pack.get(field) is not None or _registered(description.key)):
+                    known.add(description.key)
+                    new += of_unit([description], serial)
+            for description in _pack_inverter_energy_sensors(serial, pack["name"]):
                 field = description.key.removeprefix(f"pack_{serial}_")
                 if description.key not in known and (pack.get(field) is not None or _registered(description.key)):
                     known.add(description.key)

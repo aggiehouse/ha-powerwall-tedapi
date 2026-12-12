@@ -94,6 +94,8 @@ One set per Powerwall 2, when the gateway reports the corresponding values. Thes
 | Nominal inverter power | W | Internal reported nominal power, not a continuous output rating. |
 | Available charging / discharging power | W | Internal pack power limits, not necessarily permitted continuous AC power. |
 | Power limiting reason | — | Raw inverter power-limiter state. |
+| Lifetime inverter energy charged / discharged | kWh | Powerwall 2 inverter counters reported in Wh, converted to kWh. Separate from the gateway's aggregate battery meters. |
+| Lifetime inverter energy throughput | kWh | Sum of the individual inverter's charged and discharged lifetime counters; shown only when both counters are available. |
 
 ## Energy
 

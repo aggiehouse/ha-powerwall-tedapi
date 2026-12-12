@@ -2,7 +2,7 @@
 import pytest
 
 from custom_components.tesla_tedapi.coordinator import _extract_packs, _pw2_electrical
-from custom_components.tesla_tedapi.sensor import _pack_electrical_sensors
+from custom_components.tesla_tedapi.sensor import _pack_electrical_sensors, _pack_inverter_energy_sensors
 
 PART = "3012170-05-C"
 SERIAL = "TEST1234"
@@ -58,3 +58,28 @@ def test_missing_and_other_hardware():
         f"TEPOD--{PART}--{SERIAL}": [],
     }, PART, SERIAL)
     assert all(value is None for value in data.values())
+
+
+def test_lifetime_energy_counters_are_wh_and_serial_matched():
+    vitals = {
+        f"TEPOD--{PART}--{SERIAL}": {},
+        f"TEPINV--{PART}--{SERIAL}": {
+            "PINV_LifetimeEnergyCharged": 878286,
+            "PINV_LifetimeEnergyDischarged": 692083,
+        },
+        f"TEPINV--{PART}--OTHER": {"PINV_LifetimeEnergyCharged": 9000000},
+    }
+    pack = _extract_packs(vitals)[SERIAL]
+    descriptions = _pack_inverter_energy_sensors(SERIAL, "Battery 1234")
+    assert [d.value_fn({"packs": {SERIAL: pack}}) for d in descriptions] == [878.286, 692.083, 1570.369]
+    assert all(d.value_fn({"packs": {}}) is None for d in descriptions)
+    assert all(d.state_class.value == "total_increasing" for d in descriptions)
+
+
+@pytest.mark.parametrize("bad", [None, True, -1, "invalid", float("nan"), float("inf")])
+def test_invalid_lifetime_counter_does_not_mask_other_counter(bad):
+    block = {"PINV_LifetimeEnergyCharged": bad, "PINV_LifetimeEnergyDischarged": 254}
+    data = _pw2_electrical({f"TEPINV--{PART}--{SERIAL}": block}, PART, SERIAL)
+    assert data["inverter_energy_charged"] is None
+    assert data["inverter_energy_discharged"] == 0.254
+    assert data["inverter_energy_throughput"] is None
