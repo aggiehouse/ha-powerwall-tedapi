@@ -977,7 +977,7 @@ def _pack_lifetime_energy_sensors(serial: str, name: str) -> list[TedapiSensorEn
             translation_placeholders={"pack": name},
             native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
             device_class=SensorDeviceClass.ENERGY,
-            state_class=SensorStateClass.TOTAL_INCREASING,
+            state_class=(None if field == "lifetime_throughput_kwh" else SensorStateClass.TOTAL_INCREASING),
             entity_category=EntityCategory.DIAGNOSTIC,
             suggested_display_precision=3,
             value_fn=lambda d, sn=serial, f=field: _pack(d, sn).get(f),
