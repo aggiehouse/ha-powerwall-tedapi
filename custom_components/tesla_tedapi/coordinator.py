@@ -1421,14 +1421,14 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for serial, pack in packs.items():
             if not pack.get("part_number", "").startswith("3012170-"):
                 continue
-            for field in ("lifetime_charged_kwh", "lifetime_discharged_kwh"):
-                key = f"pack_{serial}_{field}"
-                value = pack.get(field)
+            for energy_field in ("lifetime_charged_kwh", "lifetime_discharged_kwh"):
+                key = f"pack_{serial}_{energy_field}"
+                value = pack.get(energy_field)
                 if value == 0 and key not in self._energy_last:
                     self._energy_last[key] = 0.0
                 elif value is not None:
                     self._take_energy(key, value * 1000)
-                pack[field] = self._energy_last.get(key)
+                pack[energy_field] = self._energy_last.get(key)
             charged = pack["lifetime_charged_kwh"]
             discharged = pack["lifetime_discharged_kwh"]
             pack["lifetime_throughput_kwh"] = (
