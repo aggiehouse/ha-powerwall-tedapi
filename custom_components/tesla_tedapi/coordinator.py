@@ -452,6 +452,29 @@ def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
     return float(value)
 
 
+def _pw2_lifetime_energy(vitals: dict, part: str, serial: str) -> dict[str, float | None]:
+    """Extract nonnegative PW2 inverter lifetime counters in kWh."""
+    if not part.startswith("3012170-"):
+        return {}
+    inverter = vitals.get(f"TEPINV--{part}--{serial}")
+    inverter = inverter if isinstance(inverter, dict) else {}
+
+    def counter(key):
+        value = inverter.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return value / 1000 if math.isfinite(value) and value >= 0 else None
+
+    charged = counter("PINV_LifetimeEnergyCharged")
+    discharged = counter("PINV_LifetimeEnergyDischarged")
+    return {
+        "lifetime_charged_kwh": charged,
+        "lifetime_discharged_kwh": discharged,
+        "lifetime_throughput_kwh": charged + discharged
+        if charged is not None and discharged is not None else None,
+    }
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -486,6 +509,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
             "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
+            **_pw2_lifetime_energy(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
             # Wear (Powerwall 3): already in kWh.
