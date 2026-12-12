@@ -44,5 +44,6 @@ def test_descriptions():
         field = description.key.removeprefix(f"pack_{SERIAL}_")
         assert description.value_fn({"packs": {SERIAL: pack}}) == pack[field]
         assert description.value_fn({"packs": {}}) is None
-        assert description.state_class == "total_increasing"
+        expected_state = None if field == "lifetime_throughput_kwh" else "total_increasing"
+        assert description.state_class == expected_state
         assert description.native_unit_of_measurement == "kWh"
