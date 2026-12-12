@@ -960,6 +960,24 @@
       },
       "calibration_delays_left": {
         "name": "Resterende kalibratie-uitstellen"
+      },
+      "pack_lifetime_charged_kwh": {
+        "name": "{pack} totale laadenergie"
+      },
+      "unit_pack_lifetime_charged_kwh": {
+        "name": "Totale laadenergie"
+      },
+      "pack_lifetime_discharged_kwh": {
+        "name": "{pack} totale ontlaadenergie"
+      },
+      "unit_pack_lifetime_discharged_kwh": {
+        "name": "Totale ontlaadenergie"
+      },
+      "pack_lifetime_throughput_kwh": {
+        "name": "{pack} totale energiedoorvoer"
+      },
+      "unit_pack_lifetime_throughput_kwh": {
+        "name": "Totale energiedoorvoer"
       }
     },
     "switch": {
