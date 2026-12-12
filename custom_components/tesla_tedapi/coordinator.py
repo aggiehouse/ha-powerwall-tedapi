@@ -481,7 +481,16 @@ def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
     power = number(inverter, "PINV_Pout")
     watts = power * 1000 if power is not None else None
     limiter = inverter.get("PINV_PowerLimiter")
+    # TEDAPI reports these inverter lifetime counters in Wh. Ignore invalid
+    # values independently so one missing counter does not hide the other.
+    charged_wh = number(inverter, "PINV_LifetimeEnergyCharged")
+    discharged_wh = number(inverter, "PINV_LifetimeEnergyDischarged")
+    charged = charged_wh / 1000 if charged_wh is not None and charged_wh >= 0 else None
+    discharged = discharged_wh / 1000 if discharged_wh is not None and discharged_wh >= 0 else None
     return {
+        "inverter_energy_charged": charged,
+        "inverter_energy_discharged": discharged,
+        "inverter_energy_throughput": charged + discharged if charged is not None and discharged is not None else None,
         "inverter_power": watts,
         "inverter_charge_power": max(-watts, 0) if watts is not None else None,
         "inverter_discharge_power": max(watts, 0) if watts is not None else None,
