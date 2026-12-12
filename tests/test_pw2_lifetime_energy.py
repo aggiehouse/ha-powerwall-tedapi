@@ -1,8 +1,14 @@
 """Powerwall 2 lifetime inverter energy diagnostics."""
 
+from types import SimpleNamespace
+
 import pytest
 
-from custom_components.tesla_tedapi.coordinator import _pw2_lifetime_energy
+from custom_components.tesla_tedapi.coordinator import (
+    ENERGY_RESET_POLLS,
+    TedapiCoordinator,
+    _pw2_lifetime_energy,
+)
 from custom_components.tesla_tedapi.sensor import _pack_lifetime_energy_sensors
 
 PART = "3012170-05-C"
@@ -47,3 +53,21 @@ def test_descriptions():
         expected_state = None if field == "lifetime_throughput_kwh" else "total_increasing"
         assert description.state_class == expected_state
         assert description.native_unit_of_measurement == "kWh"
+
+
+def test_counter_reset_guard():
+    coordinator = SimpleNamespace(_energy_last={}, _energy_lower={}, _energy_dip={})
+    key = f"pack_{SERIAL}_lifetime_charged_kwh"
+    take = lambda value: TedapiCoordinator._take_energy(coordinator, key, value)  # noqa: E731
+    take(100000)
+    assert coordinator._energy_last[key] == 100
+    for value in (None, 0, 99000):
+        take(value)
+        assert coordinator._energy_last[key] == 100
+    for _ in range(ENERGY_RESET_POLLS - 1):
+        take(1000)
+        assert coordinator._energy_last[key] == 100
+    take(1000)
+    assert coordinator._energy_last[key] == 1
+    take(2000)
+    assert coordinator._energy_last[key] == 2
