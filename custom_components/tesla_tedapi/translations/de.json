@@ -960,6 +960,24 @@
       },
       "calibration_delays_left": {
         "name": "Verbleibende Kalibrierungsaufschübe"
+      },
+      "pack_lifetime_charged_kwh": {
+        "name": "{pack} lebensdauer-Ladeenergie"
+      },
+      "unit_pack_lifetime_charged_kwh": {
+        "name": "Lebensdauer-Ladeenergie"
+      },
+      "pack_lifetime_discharged_kwh": {
+        "name": "{pack} lebensdauer-Entladeenergie"
+      },
+      "unit_pack_lifetime_discharged_kwh": {
+        "name": "Lebensdauer-Entladeenergie"
+      },
+      "pack_lifetime_throughput_kwh": {
+        "name": "{pack} lebensdauer-Energiedurchsatz"
+      },
+      "unit_pack_lifetime_throughput_kwh": {
+        "name": "Lebensdauer-Energiedurchsatz"
       }
     },
     "switch": {
