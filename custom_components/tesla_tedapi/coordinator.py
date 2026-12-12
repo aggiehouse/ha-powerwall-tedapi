@@ -1917,6 +1917,11 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_load_state(self) -> None:
         """Alert start times and the wanted settings survive restarts."""
         stored = await self._store.async_load() or {}
+        for key, value in (stored.get("pack_energy_last") or {}).items():
+            if (key.startswith("pack_") and key.endswith(("_lifetime_charged_kwh", "_lifetime_discharged_kwh"))
+                    and isinstance(value, (int, float)) and not isinstance(value, bool)
+                    and math.isfinite(value) and value >= 0):
+                self._energy_last[key] = value
         self.wanted["grid_export"] = stored.get("export_wanted")
         self.wanted["grid_charging"] = stored.get("grid_charging_wanted")
         self.grid_charging_by_dispatch = stored.get("grid_charging_by_dispatch") is True
@@ -1966,6 +1971,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "flows": self.flows.as_dict(),
                 "capacity_trend": self.capacity_trend.as_dict(),
                 "pack_names": dict(self._pack_names),
+                "pack_energy_last": {key: value for key, value in self._energy_last.items()
+                                     if key.startswith("pack_")},
                 "wifi_fallback_answered": self._fallback_answered,
                 "last_local_read": self.last_local_read.isoformat() if self.last_local_read else None,
                 "last_known_settings": self.last_known_settings}
