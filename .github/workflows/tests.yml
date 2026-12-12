@@ -16,5 +16,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements_test.txt
+      # Test-only overlay of the proposed library commit; the released HA
+      # dependency stays pinned independently in manifest.json.
+      - run: pip install --no-deps "git+https://github.com/aggiehouse/aiopytedapi.git@cd84a73b02e3b74b82d5f101fffbf321199ee2d2"
+      - run: python -c "from aiopytedapi.queries import QueryRole, get_query; assert 'POD_MinCellTemp' in get_query(QueryRole.DEVICE_CONTROLLER_FULL).variables"
       - run: ruff check .
       - run: pytest -q --cov=custom_components.tesla_tedapi --cov-report=term-missing:skip-covered
