@@ -80,6 +80,21 @@ One set per Powerwall and expansion pack, named after the pack (*Powerwall 3*, *
 | *Pack* lifetime discharge 🩺 | `sensor.powerwall_tedapi_powerwall_3_lifetime_discharge` | kWh | Powerwall 3. |
 | *Pack* cycles 🩺 | `sensor.powerwall_tedapi_powerwall_3_cycles` | | Powerwall 3. Equivalent full cycles: lifetime discharge ÷ 13.5 kWh. Attributes: `bms_full_cycles` and `over_discharges` (the battery's own counters). |
 
+### Powerwall 2 electrical diagnostics
+
+One set per Powerwall 2, when the gateway reports the corresponding values. These read-only diagnostic sensors use the existing vitals reading, matched by part and serial. They are placed on the individual battery device when that option is enabled. Missing readings are not treated as zero.
+
+| Sensor | Unit | Meaning |
+|---|---|---|
+| Inverter power | W | Signed AC inverter power; positive for discharge, negative for charge. |
+| Inverter charging / discharging power | W | Nonnegative directional values derived from inverter power. |
+| Inverter L1 / L2 voltage | V | Individual line-to-neutral readings. |
+| Inverter line-to-line voltage | V | Reported inverter output voltage. |
+| Inverter frequency | Hz | Reported inverter output frequency. |
+| Nominal inverter power | W | Internal reported nominal power, not a continuous output rating. |
+| Available charging / discharging power | W | Internal pack power limits, not necessarily permitted continuous AC power. |
+| Power limiting reason | — | Raw inverter power-limiter state. |
+
 ## Energy
 
 ### Lifetime (for the Energy dashboard)
@@ -304,22 +319,6 @@ All diagnostic 🩺.
 | Fan *A*/*B* speed 🔍 | `sensor.powerwall_tedapi_fan_a_speed` | rpm. Powerwall 3: the inverter's two fans, with the drive `duty` (%) as an attribute. With more than one Powerwall 3, *Fan A* and *B* are the leader's, and the next inverters' fans are *Fan 2A*, *Fan 2B* and so on. Powerwall+: one fan per built-in solar inverter (*Fan 1*, *Fan 2*, …), with `target_rpm`. Only on a Powerwall 3 or Powerwall+: a Powerwall 2 without the built-in solar inverter has no fan sensors. |
 | Firmware version | `sensor.powerwall_tedapi_firmware_version` | For example `26.34.1`. Attributes: `build`, `previous_version`, `updated_at`. The last two stay empty until the integration has seen a firmware update. |
 | Gateway last started | `sensor.powerwall_tedapi_gateway_last_started` | When the gateway last restarted. |
-
-### Powerwall 2 electrical diagnostics
-
-One set per Powerwall 2, when the gateway reports the corresponding values. These read-only diagnostic sensors use the existing vitals reading, matched by part and serial. They are placed on the individual battery device when that option is enabled. Missing readings are not treated as zero.
-
-| Sensor | Unit | Meaning |
-|---|---|---|
-| Inverter power | W | Signed AC inverter power; positive for discharge, negative for charge. |
-| Inverter charging / discharging power | W | Nonnegative directional values derived from inverter power. |
-| Inverter L1 / L2 voltage | V | Individual line-to-neutral readings. |
-| Inverter line-to-line voltage | V | Reported inverter output voltage. |
-| Inverter frequency | Hz | Reported inverter output frequency. |
-| Nominal inverter power | W | Internal reported nominal power, not a continuous output rating. |
-| Available charging / discharging power | W | Internal pack power limits, not necessarily permitted continuous AC power. |
-| Power limiting reason | — | Raw inverter power-limiter state. |
-
 
 ## Network, site limits and keys
 
