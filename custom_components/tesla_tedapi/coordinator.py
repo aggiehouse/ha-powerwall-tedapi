@@ -463,6 +463,13 @@ def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
     return float(value)
 
 
+def _pw2_cell_temp(value: Any) -> float | None:
+    """Keep valid cell temperatures, including zero and subzero readings."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value)
+
+
 def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
     """Read individual PW2 electrical measurements without another request."""
     if not part.startswith("3012170-"):
@@ -530,6 +537,8 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
             "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
+            "cell_temp_min": _pw2_cell_temp(d.get("POD_MinCellTemp")) if part.startswith("3012170-") else None,
+            "cell_temp_max": _pw2_cell_temp(d.get("POD_MaxCellTemp")) if part.startswith("3012170-") else None,
             **_pw2_electrical(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
