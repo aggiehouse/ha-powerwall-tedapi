@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "Die Powerwall hat die Rückkehr zum Normalbetrieb nicht angenommen. Details stehen im Protokoll."
     },
+    "battery_commands_not_granted": {
+      "message": "Die Firmware der Powerwall ({firmware}) erlaubt keine Batteriebefehle mit dem Schlüssel dieser Integration; das Gateway antwortete „{reason}“. Einstellungen lassen sich weiterhin ändern."
+    },
     "off_grid_needs_v1r": {
       "message": "Das Trennen vom Netz braucht die signierte Verbindung (v1r). Registriere einen Schlüssel in der Einrichtung der Integration oder nutze die Tesla-App."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "Tesla hat einen anderen Tarif gespeichert",
       "description": "Der Tarif wurde über {backend} gesendet, aber die von Tesla zurückgegebenen Preise weichen ab. Prüfe den Tarif in der Tesla-App; dieser Hinweis verschwindet, sobald Tesla die gesendeten Preise zeigt."
+    },
+    "battery_commands_not_granted": {
+      "title": "Powerwall-Firmware lehnt Batteriebefehle ab",
+      "description": "Die Firmware {firmware} lehnt Batterie-Dispatch und Fortsetzen mit dem Schlüssel dieser Integration ab („operation not granted“). Batterie-Dispatch, die Einfrieren-Tasten und das Laden oder Entladen auf einen Stand funktionieren nicht, bis Tesla sie wieder erlaubt; Einstellungsänderungen sind nicht betroffen. Diese Meldung verschwindet, sobald ein Batteriebefehl wieder angenommen wird oder sich die Firmware ändert."
     },
     "powerwall_follower_hidden": {
       "title": "Eine Powerwall 3 fehlt in den Messwerten",

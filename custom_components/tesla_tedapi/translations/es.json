@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "La Powerwall no aceptó la reanudación. Consulta el registro para más detalles."
     },
+    "battery_commands_not_granted": {
+      "message": "El firmware del Powerwall ({firmware}) no permite órdenes de batería con la clave de esta integración; la pasarela respondió «{reason}». Los cambios de ajustes siguen funcionando."
+    },
     "off_grid_needs_v1r": {
       "message": "Desconectar de la red necesita la conexión firmada (v1r). Registra una clave en la configuración de la integración, o usa la app de Tesla."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "Tesla guardó otra tarifa",
       "description": "La tarifa se envió a través de {backend}, pero los precios que devuelve Tesla son distintos. Revisa la tarifa en la app de Tesla; este aviso desaparece cuando Tesla muestra los precios enviados."
+    },
+    "battery_commands_not_granted": {
+      "title": "El firmware del Powerwall rechaza las órdenes de batería",
+      "description": "El firmware {firmware} rechaza el despacho de batería y la reanudación con la clave de esta integración («operation not granted»). El despacho de batería, los botones de congelar y la carga o descarga hasta un nivel no funcionan hasta que Tesla los vuelva a permitir; los cambios de ajustes no se ven afectados. Este aviso desaparece cuando se acepte de nuevo una orden de batería o cambie el firmware."
     },
     "powerwall_follower_hidden": {
       "title": "Falta un Powerwall 3 en las lecturas",

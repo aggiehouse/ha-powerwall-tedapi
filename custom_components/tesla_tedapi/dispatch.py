@@ -46,7 +46,7 @@ from .const import (
     EVENT_DISPATCH_ENDED,
     FREEZE_STEP_WATTS,
 )
-from .coordinator import TedapiCoordinator
+from .coordinator import NOT_GRANTED_KEY, TedapiCoordinator
 from .privacy import scrub
 
 _LOGGER = logging.getLogger(__name__)
@@ -292,7 +292,15 @@ class DispatchSession:
         had_session = self.state is not None
         self._end(reason)
         async with self._send_lock:
-            result = await self.coordinator.async_send_resume()
+            try:
+                result = await self.coordinator.async_send_resume()
+            except HomeAssistantError as err:
+                if had_session or err.translation_key != NOT_GRANTED_KEY:
+                    raise
+                # Firmware that refuses the resume refuses every dispatch too
+                # (#52): nothing of ours runs, so there's nothing to hand back.
+                _LOGGER.info("Battery resume refused by the firmware; no dispatch of ours is running")
+                result = {"resume_battery_operation": False, "not_granted": True}
         if had_session:
             _LOGGER.info("Battery dispatch ended (%s)", reason)
         self.hass.async_create_task(self.coordinator.async_request_refresh())

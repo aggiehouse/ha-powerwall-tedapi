@@ -186,6 +186,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: TedapiC
         "flows_filled": {"gaps": coordinator.flows.filled_gaps, "kwh": round(coordinator.flows.filled_kwh, 3)},
         "token_cache": token,
         "dispatch": runtime.dispatch.as_dict() if runtime.dispatch else None,
+        "battery_commands_refused_on": coordinator.commands_refused,
         "data": redact_values(async_redact_data(data, TO_REDACT), secrets),
         "tesla_tariff": redact_tariff(coordinator.tariff, secrets) if coordinator.tariff_enabled else None,
     }

@@ -281,6 +281,10 @@ DISPATCH_MAX_SECONDS = 86400
 DISPATCH_CHUNK_SECONDS = 120
 DISPATCH_RENEW_SECONDS = 30
 DISPATCH_MAX_FAILURES = 3
+# The gateway's status code for a command its firmware doesn't let this key
+# send (permission denied): battery dispatch and resume on Powerwall 3
+# firmware 27.2.0 (#52).
+GATEWAY_NOT_GRANTED = 7
 # A dispatch is only renewed while the battery level is fresher than this (s),
 # or than 2.5 polling intervals if that's longer: its limits are checked
 # against it. Once the last command has run out (DISPATCH_CHUNK_SECONDS

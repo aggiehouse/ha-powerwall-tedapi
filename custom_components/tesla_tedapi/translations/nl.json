@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "De Powerwall heeft het hervatten niet geaccepteerd. Zie het logboek voor details."
     },
+    "battery_commands_not_granted": {
+      "message": "De firmware van de Powerwall ({firmware}) staat geen batterijopdrachten toe met de sleutel van deze integratie; de gateway antwoordde \"{reason}\". Instellingen wijzigen werkt nog steeds."
+    },
     "off_grid_needs_v1r": {
       "message": "Off-grid gaan heeft de ondertekende verbinding (v1r) nodig. Registreer een sleutel in de installatie van de integratie, of gebruik de Tesla-app."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "Tesla heeft een ander tarief opgeslagen",
       "description": "Het tarief is via {backend} verzonden, maar de prijzen die Tesla teruggeeft wijken af. Controleer het tarief in de Tesla-app; deze melding verdwijnt zodra Tesla de verzonden prijzen toont."
+    },
+    "battery_commands_not_granted": {
+      "title": "Powerwall-firmware weigert batterijopdrachten",
+      "description": "Firmware {firmware} weigert batterijsturing en hervatten met de sleutel van deze integratie (\"operation not granted\"). Batterijsturing, de bevriesknoppen en laden of ontladen tot een niveau werken niet tot Tesla ze weer toestaat; instellingen wijzigen werkt gewoon. Deze melding verdwijnt zodra een batterijopdracht weer wordt geaccepteerd of de firmware verandert."
     },
     "powerwall_follower_hidden": {
       "title": "Er ontbreekt een Powerwall 3 in de metingen",

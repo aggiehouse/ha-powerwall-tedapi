@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "A Powerwall não aceitou a retomada. Veja o log para detalhes."
     },
+    "battery_commands_not_granted": {
+      "message": "O firmware do Powerwall ({firmware}) não permite comandos de bateria com a chave desta integração; o gateway respondeu \"{reason}\". As alterações de configuração continuam funcionando."
+    },
     "off_grid_needs_v1r": {
       "message": "Desconectar da rede precisa da conexão assinada (v1r). Registre uma chave na configuração da integração ou use o app da Tesla."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "A Tesla salvou outra tarifa",
       "description": "A tarifa foi enviada por {backend}, mas os preços que a Tesla retorna são diferentes. Confira a tarifa no app da Tesla; este aviso some quando a Tesla mostrar os preços enviados."
+    },
+    "battery_commands_not_granted": {
+      "title": "O firmware do Powerwall recusa comandos de bateria",
+      "description": "O firmware {firmware} recusa o despacho da bateria e a retomada com a chave desta integração (\"operation not granted\"). O despacho da bateria, os botões de congelar e a carga ou descarga até um nível não funcionam até a Tesla permiti-los novamente; as alterações de configuração não são afetadas. Este aviso some quando um comando de bateria for aceito novamente ou o firmware mudar."
     },
     "powerwall_follower_hidden": {
       "title": "Um Powerwall 3 está faltando nas leituras",

@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "The Powerwall didn't accept the resume. See the log for details."
     },
+    "battery_commands_not_granted": {
+      "message": "The Powerwall's firmware ({firmware}) doesn't allow battery commands from this integration's key; the gateway answered \"{reason}\". Settings changes still work."
+    },
     "off_grid_needs_v1r": {
       "message": "Going off-grid needs the signed (v1r) connection. Register a key in the integration's setup, or use the Tesla app."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "Tesla stored a different tariff",
       "description": "The tariff was sent through {backend}, but the rates Tesla returns differ from the ones sent. Check the tariff in the Tesla app; this notice clears once Tesla shows the rates sent."
+    },
+    "battery_commands_not_granted": {
+      "title": "Powerwall firmware refuses battery commands",
+      "description": "Firmware {firmware} refuses battery dispatch and resume from this integration's key (\"operation not granted\"). Battery dispatch, the freeze buttons and charging or discharging to a level don't work until Tesla allows them again; settings changes aren't affected. This clears when a battery command is accepted again or the firmware changes."
     },
     "powerwall_follower_hidden": {
       "title": "A Powerwall 3 is missing from the readings",

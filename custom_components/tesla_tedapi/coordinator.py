@@ -20,6 +20,7 @@ from aiopytedapi import (
     BatteryInventory,
     CustomerLoginRequiredError,
     GatewayAuthError,
+    GatewayRejectedError,
     KeyNotAuthorizedError,
     NotSupportedError,
     SiteLimits,
@@ -97,6 +98,7 @@ from .const import (
     ENERGY_RESET_POLLS,
     EVENT_FIRMWARE_UPDATED,
     EVENT_GRID_OUTAGE,
+    GATEWAY_NOT_GRANTED,
     KEY_REFUSED_POLLS,
     MIN_POWER_INTERVAL,
     MODE_CLOUD,
@@ -376,6 +378,15 @@ LAST_KNOWN_SETTINGS = ("operation_mode", "backup_reserve", "grid_charging", "gri
 class WrongGateway(Exception):
     """The gateway at the entry's address is another Powerwall (its DIN isn't
     the entry's): a second site, or an address handed to another device."""
+
+
+NOT_GRANTED_KEY = "battery_commands_not_granted"
+
+
+def _not_granted(err: Exception) -> bool:
+    """The gateway refused a command its firmware doesn't let this key send
+    (#52), as opposed to one it couldn't carry out."""
+    return isinstance(err, GatewayRejectedError) and err.code == GATEWAY_NOT_GRANTED
 
 
 def _lan_failed(pw: Any) -> bool:
@@ -705,6 +716,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._energy_dip: dict[str, int] = {}
         self.din: str | None = entry.unique_id
         self.firmware_version: str | None = None
+        # The firmware that refused battery commands from this key (#52).
+        self.commands_refused: str | None = None
         # When the gateway last gave a battery level (UTC): set only by a
         # local read that returned one, never by data shown again (a command's
         # result, a tariff read). Battery dispatches renew only while it's fresh.
@@ -1805,6 +1818,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_invalid",
                                      translation_placeholders={"error": str(err)}) from err
         except Exception as err:  # noqa: BLE001
+            if _not_granted(err):
+                raise self._not_granted_error(err) from err
             # The gateway refused it, or didn't answer (it dropped the
             # connection, say): one kind of error for callers, with the
             # reason, and a session's renewals count it.
@@ -1823,16 +1838,60 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             result = pw.resume_battery_operation()
         except Exception as err:  # noqa: BLE001
+            if _not_granted(err):
+                raise self._not_granted_error(err) from err
             result = self._command_error("Battery resume", err)
         if not result:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="resume_refused")
         return result
 
+    def _not_granted_error(self, err: GatewayRejectedError) -> HomeAssistantError:
+        firmware = split_version(self.firmware_version)[0] if self.firmware_version else "?"
+        return HomeAssistantError(translation_domain=DOMAIN, translation_key=NOT_GRANTED_KEY,
+                                  translation_placeholders={"firmware": firmware, "reason": err.message})
+
     async def async_send_dispatch(self, power_watts: float, duration_seconds: int) -> dict:
-        return await self.hass.async_add_executor_job(self._send_dispatch, power_watts, duration_seconds)
+        try:
+            result = await self.hass.async_add_executor_job(self._send_dispatch, power_watts, duration_seconds)
+        except HomeAssistantError as err:
+            self._commands_refused(err)
+            raise
+        self._commands_allowed("accepted again")
+        return result
 
     async def async_send_resume(self) -> dict:
-        return await self.hass.async_add_executor_job(self._send_resume)
+        try:
+            result = await self.hass.async_add_executor_job(self._send_resume)
+        except HomeAssistantError as err:
+            self._commands_refused(err)
+            raise
+        self._commands_allowed("accepted again")
+        return result
+
+    @property
+    def _commands_issue_id(self) -> str:
+        return f"battery_commands_not_granted_{self.config_entry.entry_id}"
+
+    def _commands_refused(self, err: HomeAssistantError) -> None:
+        """A repair while the firmware refuses battery commands from this key
+        (#52); an accepted command or a firmware update clears it."""
+        if err.translation_key != NOT_GRANTED_KEY:
+            return
+        firmware = (err.translation_placeholders or {}).get("firmware", "?")
+        if self.commands_refused is None:
+            _LOGGER.warning("Powerwall firmware %s refuses battery dispatch from this key (operation not "
+                            "granted); settings changes are not affected", firmware)
+        self.commands_refused = firmware
+        ir.async_create_issue(self.hass, DOMAIN, self._commands_issue_id, is_fixable=False,
+                              severity=ir.IssueSeverity.WARNING, translation_key=NOT_GRANTED_KEY,
+                              translation_placeholders={"firmware": firmware})
+
+    def _commands_allowed(self, why: str) -> None:
+        if self.commands_refused is None:
+            return
+        self.commands_refused = None
+        _LOGGER.info("Battery commands: %s; the repair is cleared", why)
+        ir.async_delete_issue(self.hass, DOMAIN, self._commands_issue_id)
 
     async def async_set_mode(self, mode: str) -> None:
         await self.hass.async_add_executor_job(self._set_mode, mode)
@@ -2350,6 +2409,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if change is not None:
                 previous, version = split_version(change.previous)[0], split_version(change.version)[0]
                 _LOGGER.warning("Powerwall firmware updated from %s to %s", previous, version)
+                self._commands_allowed("firmware updated, the next command checks again")
                 self.hass.bus.async_fire(EVENT_FIRMWARE_UPDATED, {
                     "config_entry_id": self.config_entry.entry_id,
                     "previous_version": previous,

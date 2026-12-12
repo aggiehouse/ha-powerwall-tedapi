@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import timedelta
 from unittest.mock import patch
 
+from aiopytedapi import GatewayRejectedError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
@@ -26,6 +27,8 @@ from .conftest import DIN, FakePowerwall, local
 from .test_storm import V1R, _refresh, _setup
 
 COORDINATOR = "custom_components.tesla_tedapi.coordinator.TedapiCoordinator"
+# Powerwall 3 firmware 27.2.0 to a local key (#52).
+NOT_GRANTED = GatewayRejectedError(7, "authorized client: operation 1770 not granted")
 
 
 async def _tick(hass: HomeAssistant, seconds: int) -> None:
@@ -48,6 +51,48 @@ async def test_refused_dispatch_raises(hass: HomeAssistant, fake_powerwall) -> N
             pytest.raises(HomeAssistantError) as err:
         await _dispatch(hass)
     assert err.value.translation_key == "dispatch_invalid"
+
+
+async def test_firmware_that_refuses_battery_commands(hass: HomeAssistant, fake_powerwall, caplog) -> None:
+    """Firmware that won't take battery commands from this key (#52): the
+    error says so, a repair stays until a command is accepted or the firmware
+    changes, and a resume with nothing of ours running isn't an error."""
+    entry = await _setup(hass, V1R)
+    pw = local(fake_powerwall)
+    issues = ir.async_get(hass)
+    issue_id = f"battery_commands_not_granted_{entry.entry_id}"
+    with patch.object(pw, "dispatch_battery_power", side_effect=NOT_GRANTED), \
+            pytest.raises(HomeAssistantError) as err:
+        await _dispatch(hass)
+    assert err.value.translation_key == "battery_commands_not_granted"
+    assert err.value.translation_placeholders["reason"] == "authorized client: operation 1770 not granted"
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert "refuses battery dispatch from this key" in caplog.text
+
+    with patch.object(pw, "resume_battery_operation", side_effect=NOT_GRANTED):
+        response = await hass.services.async_call(DOMAIN, "resume_battery_operation", {},
+                                                  blocking=True, return_response=True)
+    assert response == {"response": {"resume_battery_operation": False, "not_granted": True}}
+
+    await _dispatch(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    # With a session of ours running, a refused resume is an error.
+    with patch.object(pw, "resume_battery_operation", side_effect=NOT_GRANTED), \
+            pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(DOMAIN, "resume_battery_operation", {}, blocking=True)
+    assert err.value.translation_key == "battery_commands_not_granted"
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    # Another refusal (not permission) keeps its own error.
+    with patch.object(pw, "dispatch_battery_power", side_effect=GatewayRejectedError(3, "bad power")), \
+            pytest.raises(HomeAssistantError) as err:
+        await _dispatch(hass)
+    assert err.value.translation_key == "dispatch_refused_reason"
+
+    # A firmware update clears the repair: the next command checks again.
+    pw.version = lambda: "27.4.0 0a1b2c3d"
+    await _refresh(hass, entry)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_renewal_failures_end_the_session(hass: HomeAssistant, fake_powerwall) -> None:

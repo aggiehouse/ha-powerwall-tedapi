@@ -1044,6 +1044,9 @@
     "resume_refused": {
       "message": "Powerwall nie przyjął powrotu do normalnej pracy. Szczegóły są w dzienniku."
     },
+    "battery_commands_not_granted": {
+      "message": "Oprogramowanie Powerwall ({firmware}) nie pozwala na polecenia baterii z kluczem tej integracji; bramka odpowiedziała „{reason}”. Zmiany ustawień nadal działają."
+    },
     "off_grid_needs_v1r": {
       "message": "Odłączenie od sieci wymaga połączenia podpisanego (v1r). Zarejestruj klucz w konfiguracji integracji albo użyj aplikacji Tesla."
     },
@@ -1514,6 +1517,10 @@
     "tariff_write_mismatch": {
       "title": "Tesla zapisała inną taryfę",
       "description": "Taryfę wysłano przez {backend}, ale ceny zwracane przez Teslę są inne. Sprawdź taryfę w aplikacji Tesla; to powiadomienie zniknie, gdy Tesla pokaże wysłane ceny."
+    },
+    "battery_commands_not_granted": {
+      "title": "Oprogramowanie Powerwall odrzuca polecenia baterii",
+      "description": "Oprogramowanie {firmware} odrzuca sterowanie baterią i wznowienie z kluczem tej integracji („operation not granted”). Sterowanie baterią, przyciski zamrożenia oraz ładowanie lub rozładowanie do poziomu nie działają, dopóki Tesla znów na to nie pozwoli; zmiany ustawień działają normalnie. To powiadomienie zniknie, gdy polecenie baterii zostanie znów przyjęte lub zmieni się oprogramowanie."
     },
     "powerwall_follower_hidden": {
       "title": "Brak jednego Powerwall 3 w odczytach",
