@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Resterende kalibratie-uitstellen"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} omvormervermogen"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Omvormervermogen"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} laadvermogen omvormer"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Laadvermogen omvormer"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} ontlaadvermogen omvormer"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Ontlaadvermogen omvormer"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} omvormerspanning L1"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Omvormerspanning L1"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} omvormerspanning L2"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Omvormerspanning L2"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} omvormerspanning tussen fasen"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Omvormerspanning tussen fasen"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} omvormerfrequentie"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Omvormerfrequentie"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} nominaal omvormervermogen"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Nominaal omvormervermogen"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} beschikbaar laadvermogen"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Beschikbaar laadvermogen"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} beschikbaar ontlaadvermogen"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Beschikbaar ontlaadvermogen"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} reden vermogensbegrenzing"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Reden vermogensbegrenzing"
       }
     },
     "switch": {

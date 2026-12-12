@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Reports de calibration restants"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} puissance de l’onduleur"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Puissance de l’onduleur"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} puissance de charge de l’onduleur"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Puissance de charge de l’onduleur"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} puissance de décharge de l’onduleur"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Puissance de décharge de l’onduleur"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} tension L1 de l’onduleur"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Tension L1 de l’onduleur"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} tension L2 de l’onduleur"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Tension L2 de l’onduleur"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} tension entre phases de l’onduleur"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Tension entre phases de l’onduleur"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} fréquence de l’onduleur"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Fréquence de l’onduleur"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} puissance nominale de l’onduleur"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Puissance nominale de l’onduleur"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} puissance de charge disponible"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Puissance de charge disponible"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} puissance de décharge disponible"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Puissance de décharge disponible"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} motif de limitation de puissance"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Motif de limitation de puissance"
       }
     },
     "switch": {

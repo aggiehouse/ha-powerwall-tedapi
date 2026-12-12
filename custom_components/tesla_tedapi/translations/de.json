@@ -960,6 +960,72 @@
       },
       "calibration_delays_left": {
         "name": "Verbleibende Kalibrierungsaufschübe"
+      },
+      "pack_inverter_power": {
+        "name": "{pack} wechselrichterleistung"
+      },
+      "unit_pack_inverter_power": {
+        "name": "Wechselrichterleistung"
+      },
+      "pack_inverter_charge_power": {
+        "name": "{pack} wechselrichter-Ladeleistung"
+      },
+      "unit_pack_inverter_charge_power": {
+        "name": "Wechselrichter-Ladeleistung"
+      },
+      "pack_inverter_discharge_power": {
+        "name": "{pack} wechselrichter-Entladeleistung"
+      },
+      "unit_pack_inverter_discharge_power": {
+        "name": "Wechselrichter-Entladeleistung"
+      },
+      "pack_inverter_voltage_l1": {
+        "name": "{pack} wechselrichterspannung L1"
+      },
+      "unit_pack_inverter_voltage_l1": {
+        "name": "Wechselrichterspannung L1"
+      },
+      "pack_inverter_voltage_l2": {
+        "name": "{pack} wechselrichterspannung L2"
+      },
+      "unit_pack_inverter_voltage_l2": {
+        "name": "Wechselrichterspannung L2"
+      },
+      "pack_inverter_voltage": {
+        "name": "{pack} wechselrichter-Leiterspannung"
+      },
+      "unit_pack_inverter_voltage": {
+        "name": "Wechselrichter-Leiterspannung"
+      },
+      "pack_inverter_frequency": {
+        "name": "{pack} wechselrichterfrequenz"
+      },
+      "unit_pack_inverter_frequency": {
+        "name": "Wechselrichterfrequenz"
+      },
+      "pack_inverter_nominal_power": {
+        "name": "{pack} wechselrichter-Nennleistung"
+      },
+      "unit_pack_inverter_nominal_power": {
+        "name": "Wechselrichter-Nennleistung"
+      },
+      "pack_available_charge_power": {
+        "name": "{pack} verfügbare Ladeleistung"
+      },
+      "unit_pack_available_charge_power": {
+        "name": "Verfügbare Ladeleistung"
+      },
+      "pack_available_discharge_power": {
+        "name": "{pack} verfügbare Entladeleistung"
+      },
+      "unit_pack_available_discharge_power": {
+        "name": "Verfügbare Entladeleistung"
+      },
+      "pack_power_limiter": {
+        "name": "{pack} grund der Leistungsbegrenzung"
+      },
+      "unit_pack_power_limiter": {
+        "name": "Grund der Leistungsbegrenzung"
       }
     },
     "switch": {
