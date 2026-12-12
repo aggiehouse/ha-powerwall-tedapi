@@ -342,3 +342,16 @@ Read from the gateway every 5 minutes (the site limits with each full read where
 | `read_times` | How the gateway answered in the last hour, for full and power-only reads: `count`, `median_s`, `slowest_s`, `failed`, `timeouts` and the connection `paths` used; `loop_delay_ms` (how late Home Assistant ran a task: high values mean Home Assistant was busy, not the gateway slow); and `dispatch_level_age_s` (how old the battery level was at battery dispatch renewals). Not recorded. |
 
 *Needs attention* about the cloud only appears when **no** backup can change settings; a single failing backup gets its own repair instead.
+
+
+### Powerwall 2 lifetime energy
+
+Each Powerwall 2 reporting lifetime inverter counters has three diagnostic sensors, enabled by default:
+
+| Sensor | Unit | Meaning |
+| --- | --- | --- |
+| Lifetime charging energy | kWh | Cumulative inverter charging energy |
+| Lifetime discharging energy | kWh | Cumulative inverter discharging energy |
+| Lifetime energy throughput | kWh | Sum of the two counters |
+
+The individual counters support long-term energy statistics. Throughput does not, because either counter can reset independently. Missing initial readings are not treated as zero. Last accepted counter readings are retained through temporary missing readings and saved across integration restarts. These readings are not a measurement of round-trip efficiency. No additional gateway request is needed.
