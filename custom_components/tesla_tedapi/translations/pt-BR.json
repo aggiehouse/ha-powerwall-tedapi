@@ -960,6 +960,24 @@
       },
       "calibration_delays_left": {
         "name": "Adiamentos de calibração restantes"
+      },
+      "pack_lifetime_charged_kwh": {
+        "name": "{pack} energia de carga acumulada"
+      },
+      "unit_pack_lifetime_charged_kwh": {
+        "name": "Energia de carga acumulada"
+      },
+      "pack_lifetime_discharged_kwh": {
+        "name": "{pack} energia de descarga acumulada"
+      },
+      "unit_pack_lifetime_discharged_kwh": {
+        "name": "Energia de descarga acumulada"
+      },
+      "pack_lifetime_throughput_kwh": {
+        "name": "{pack} energia total transferida"
+      },
+      "unit_pack_lifetime_throughput_kwh": {
+        "name": "Energia total transferida"
       }
     },
     "switch": {
