@@ -452,6 +452,25 @@ def _pw2_heatsink_temp(vitals: dict, part: str, serial: str) -> float | None:
     return float(value)
 
 
+def _pw2_cell_temperatures(vitals: dict, part: str, serial: str) -> dict[str, float | None]:
+    """Read cell temperature extrema from the paired PW2 battery module."""
+    if not part.startswith("3012170-"):
+        return {}
+    pod = vitals.get(f"TEPOD--{part}--{serial}")
+    pod = pod if isinstance(pod, dict) else {}
+
+    def temperature(key):
+        value = pod.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return float(value) if math.isfinite(value) else None
+
+    return {
+        "cell_temp_min": temperature("POD_MinCellTemp"),
+        "cell_temp_max": temperature("POD_MaxCellTemp"),
+    }
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -486,6 +505,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             if d.get("HVP_PackTempMax") is not None
             else temp((vitals.get(f"TETHC--{part}--{serial}") or {}).get("THC_AmbientTemp")),
             "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
+            **_pw2_cell_temperatures(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),
             # Wear (Powerwall 3): already in kWh.
