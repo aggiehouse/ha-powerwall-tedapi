@@ -18,7 +18,7 @@ async def async_setup_entry(
     entry: TedapiConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    if not entry.runtime_data.coordinator.cloud_only:  # alerts come from the gateway only
+    if entry.runtime_data.coordinator.gateway_readings:  # alerts come from the gateway only
         async_add_entities([AlertEvent(entry.runtime_data.coordinator)])
 
 
@@ -59,5 +59,9 @@ class AlertEvent(TedapiEntity, EventEntity):
                 "description": change.description,
                 "sources": change.sources,
             })
+            # One state per change: _trigger_event only stores the event, so
+            # without a write here a reading that raises or clears several
+            # alerts would record the last one only (#55).
+            self.async_write_ha_state()
         # Also writes availability when there was nothing to report.
         super()._handle_coordinator_update()

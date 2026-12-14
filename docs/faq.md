@@ -21,7 +21,7 @@ No. Everything runs on your network (a cloud-only entry reads from Tesla instead
 Yes, with a **signed connection without the customer login**: tick the box on the gateway page and register or upload a key. You lose the gateway's energy counters, nothing else. See [Which password?](setup.md#which-password)
 
 **Home Assistant can't reach my Powerwall on the network. Can I still use it?**
-Yes, with [cloud only](setup.md#d-cloud-only-no-local-connection): power, battery level, grid status and the settings through a Tesla sign-in. A local connection can be added later.
+Yes, with [cloud only](setup.md#d-cloud-only-no-local-connection): power, battery level, grid status, energy (kWh) from Tesla's history and the settings through a Tesla sign-in; with a registered key, the gateway's own readings through Tesla's cloud too. A local connection can be added later.
 
 **Where's the gateway password?**
 On the QR sticker inside the Powerwall's cover. On a Powerwall 3 it's behind the front glass, lower left; that is the one to use also with a Backup Gateway 2, whose own password is refused. A Backup Gateway 1, or a gateway that no longer takes its default password, needs another one: see [Which password?](setup.md#which-password)
@@ -35,7 +35,7 @@ On the QR sticker inside the Powerwall's cover. On a Powerwall 3 it's behind the
 It compares the measured capacity with Tesla's rated 13.5 kWh per pack. New batteries have more capacity than rated.
 
 **Can I use the sensors in the Energy dashboard?**
-Yes: the lifetime energy sensors are made for it. See [Energy dashboard](energy-dashboard.md). A signed connection without the customer login and a cloud-only entry don't have them; there, use Home Assistant's **Integral** helper on the power sensors.
+Yes: the lifetime energy sensors are made for it. See [Energy dashboard](energy-dashboard.md). A cloud-only entry gets them from Tesla's own history, as does a signed connection without the customer login when it has a cloud backup; without one, use Home Assistant's **Integral** helper on the power sensors.
 
 **How often does it update?**
 Every 30 seconds by default (10–300 s in the options). Power, battery level and grid status can be read as often as every 5 seconds with **Fast polling interval for power**. See [Data updates](how-it-works.md#data-updates).

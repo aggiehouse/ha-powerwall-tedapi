@@ -5,6 +5,7 @@ The [Quick start](quick-start.md) covers the recommended path. This page covers 
 _Screenshots come from a test Home Assistant with example data (no real Powerwall or account)._
 
 - [Which connection and which sign-in?](#which-connection-and-which-sign-in)
+  - [Which setup fits me?](#which-setup-fits-me)
 - [Installation](#installation)
 - [1. Find the gateway](#1-find-the-gateway)
   - [Which password?](#which-password)
@@ -26,7 +27,7 @@ The signed and Wi-Fi password connections use the gateway's local interface (TED
 |---|---|---|
 | **Signed (v1r)**, recommended | Local readings, settings, battery dispatch, max backup, going off-grid | The gateway password, a Tesla sign-in **once** to register the key, and a few minutes at the Powerwall |
 | **Wi-Fi password** | Local readings. Settings only through a cloud backup | The gateway password, and Home Assistant joined to the Powerwall's own Wi-Fi. No Tesla sign-in |
-| **Cloud only** | Power, battery level, grid status and settings through Tesla's cloud. No local connection | A Tesla sign-in. See [Cloud only](#d-cloud-only-no-local-connection) |
+| **Cloud only** | Power, battery level, grid status, energy (kWh) and settings through Tesla's cloud. No local connection | A Tesla sign-in. See [Cloud only](#d-cloud-only-no-local-connection) |
 
 For the signed connection, pick **one** of these sign-ins. They all do the same job:
 
@@ -41,6 +42,21 @@ The sign-in is needed **once**, to register the key. After that, local control n
 A gateway that refuses its customer login can still use the signed connection, without the login: see [Which password?](#which-password)
 
 The signed connection can also have a **Wi-Fi fallback address**: the Powerwall's own Wi-Fi, used only when its home-network address stops answering. That's still the signed connection, not the Wi-Fi password one.
+
+### Which setup fits me?
+
+The same choices, by situation:
+
+| Your situation | Use | Sign-in |
+|---|---|---|
+| The Powerwall is on your home network and you have the gateway password | **Signed**, [path A](#a-register-a-new-key-recommended). Most people | One sign-in, once; keep it as the cloud backup or remove it |
+| The gateway isn't on your network, but Home Assistant can join the Powerwall's own Wi-Fi | **Signed** with `192.168.91.1` as the address, or the [**Wi-Fi password**](#c-wi-fi-password-only) connection for readings without any Tesla sign-in | One sign-in, once, for the signed connection; none for the Wi-Fi password one |
+| No way to the Powerwall at all: another building or network, Home Assistant hosted elsewhere, or you don't have the gateway password | [**Cloud only**](#d-cloud-only-no-local-connection). No gateway address or password needed | A Tesla sign-in, which is kept |
+| You use Teslemetry and want kWh and the settings without touching the gateway | **Cloud only** with your Teslemetry token: readings every minute. Or **Signed** with the same token, for local control | Teslemetry |
+| You want to start today and connect locally later | **Cloud only** now. **⋮ → Reconfigure** adds the gateway later: Wi-Fi password connection, or a key file [already registered](#b-upload-a-key-that-is-already-registered). For the wizard's key registration, add a new entry | A Tesla sign-in |
+| Your signed entry's Powerwall has moved out of reach, for example after moving Home Assistant | **⋮ → Reconfigure → Use Tesla's cloud only** on the entry you have. Its address, password and key stay saved for later | The cloud backup it already has |
+| Nothing may reach Tesla's servers | **Signed** and then *Remove it: local only* at the end, or **Wi-Fi password**. See [Local only](configuration.md#local-only) | One sign-in, once, or none |
+| Several Powerwall sites in one Tesla account | One entry per site: locally, one per gateway; cloud only asks which site when you sign in | The same sign-in for each |
 
 ## Installation
 
@@ -197,12 +213,15 @@ For a Powerwall that Home Assistant can't reach on the network. On the first pag
 
 | Works | Needs a local connection |
 |---|---|
-| Solar, battery, grid and home power, battery level, energy remaining, full capacity, grid status | Lifetime and daily energy (kWh), energy flows, alerts, battery packs, temperatures, fans, phases |
-| Operation mode, backup reserve, grid charging, grid export, Storm Watch | Battery dispatch, max backup, going off-grid, site limits |
-| Tesla tariff, Wall Connectors | Grid outage history, firmware tracking |
+| Solar, battery, grid and home power, battery level, energy remaining, full capacity, grid status | Alerts, battery packs, temperatures, fans, phases — unless the gateway is [read through Tesla's cloud](#d-cloud-only-no-local-connection) (a registered key) |
+| Lifetime and daily energy (kWh) and the energy flows, from Tesla's own history ([details](entities.md#energy-from-the-cloud)) | The *(net)* battery counters, Grid counter check, Own use energy, round-trip efficiency |
+| Operation mode, backup reserve, grid charging, grid export, Storm Watch | Battery dispatch, max backup, going off-grid, changing the site limits |
+| Tesla tariff, Wall Connectors, firmware version, site limits (read-only) | Grid outage history, firmware update tracking |
 
-- Readings are read every minute with Teslemetry or Tesla Fleet, and every 5 minutes with a Tesla account, which Tesla rate-limits (the attribute `last_updated` says when); settings every 5 minutes. For kWh in the Energy dashboard, put Home Assistant's **Integral** helper on the power sensors; at these rates it's an estimate.
-- **Battery energy remaining** and **Battery full capacity** are made once Tesla reports the figures. For some sites it never does.
+- Readings are read every minute with Teslemetry, and every 5 minutes with a Tesla account (which Tesla rate-limits) or your own Tesla Fleet app (whose calls Tesla bills); the attribute `last_updated` says when. Settings and the energy history every 5 minutes. The lifetime energy sensors work in the Energy dashboard as they do locally.
+- **Battery energy remaining** and **Battery full capacity** are made once Tesla reports the figures. For some sites it never does: the rated capacity from Tesla's site info then stands in, with attribute `basis: nameplate` ([details](entities.md#battery)).
+- Also from Tesla's site info, where it has them: the firmware version (device page and sensor), the site import and export limits (read-only), **Backup capable**, **Permission to operate** and **VPP backup reserve**.
+- **Read the gateway through Tesla's cloud** (Configure → Settings → Advanced; only for an entry that has a registered key, for example one switched to cloud only from a signed connection): the signed connection's requests go to Tesla, which passes them to the gateway and returns its answers (`device_command`, an endpoint Tesla doesn't document). The entry then has the gateway's own entities: alerts, battery packs, firmware, phases, inverter temperatures, backup events, grid outage tracking. Every 5 minutes, read-only: changing settings still goes through the cloud backup, and battery dispatch, max backup and off-grid stay unavailable. With a Tesla Fleet app, each read is several billed requests. **Connection path** shows *Signed, through Tesla's cloud*; when Tesla can't reach the gateway, the entry falls back to the cloud readings above. Tried read-only on one Powerwall 3 through the Owner API and Tesla Fleet, with the library alone; not yet as this integration.
 - **⋮ → Reconfigure** adds a local connection later: enter the gateway address and password. The entry, its entities and their history stay. A signed connection needs the file of a key that is already registered ([path B](#b-upload-a-key-that-is-already-registered)); to register one with the wizard, remove the entry and add it again with path A.
 - The other way round, an entry with a cloud backup can stop using its local connection: **⋮ → Reconfigure → Use Tesla's cloud only**. The address, password and key stay saved. Not while an off-grid run started here is on.
 - If Tesla's cloud doesn't answer, the entities go *unavailable* until it does.
@@ -244,10 +263,12 @@ The integration swaps the token for a fresh pair straight away and keeps refresh
 
 The wizard shows a sign-in link. Tesla's sign-in ends by sending the browser to a `tesla://auth/callback?code=…` address that browsers can't open, so you copy it by hand:
 
-1. On a computer, open the browser's developer tools (F12) on the **Network** tab.
+1. On a computer, open the browser's developer tools (F12) on the **Network** tab, and turn on **Persist Logs** (Firefox) or **Preserve log** (Chrome, Edge) so the list isn't cleared as the sign-in moves between pages.
 2. Open the link and sign in, including MFA. Tesla always shows its full sign-in form.
-3. In the Network list, find the request that starts with `callback?code=`, or the last redirect's `Location` header. Copy the full address.
+3. Find the address that starts with `tesla://auth/callback?code=`. Chrome lists it as the last request (its name starts with `callback?code=`); Firefox doesn't list `tesla://` addresses, so click the last request after the sign-in (a `302` redirect) and copy the `Location` value from its response headers. Copy the whole address, from `tesla://` to the end.
 4. Paste it into the wizard.
+
+Not it: requests whose address merely contains `redirect_uri=tesla://auth/callback` (Tesla's own sign-in pages). They have no `code=` and the wizard rejects them. Alternatively, paste a **refresh token** from a Tesla auth app instead of the address.
 
 Codes expire within minutes and work only once. If Tesla rejects a code, the wizard shows a new link: sign in with that one and copy the address straight away. A paste that isn't from the current link leaves the link unchanged, so a sign-in tab you still have open keeps working.
 
@@ -295,7 +316,7 @@ Add the integration once per **gateway**. Expansion packs and the batteries behi
 
 ### One device per Powerwall
 
-By default everything is on one device per gateway. With **Configure → Settings → One device per Powerwall**, each Powerwall and Expansion Pack gets a device of its own, linked to the gateway's, with its battery pack sensors, fans, solar inputs and inverter temperatures. Totals, settings and everything else stay on the gateway's device.
+With **One device per Powerwall** (on for entries set up with 2.11.0 or later, off for older ones; **Configure → Settings**), each Powerwall and Expansion Pack gets a device of its own, linked to the gateway's, with its battery pack sensors, fans, solar inputs and inverter temperatures. Totals, settings and everything else stay on the gateway's device. With it off, everything is on one device per gateway.
 
 <img src="images/setup-13-unit-device.png" alt="A Powerwall's own device, connected via the gateway's" width="640">
 

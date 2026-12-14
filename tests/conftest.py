@@ -68,6 +68,8 @@ class FakePowerwall:
     lan_failed = False
     soe = 52.5  # raw gateway scale -> 50.0 on the app scale
     tedapi_mode = "v1r"
+    # Remote Service Access as the gateway reports it (None: not reported).
+    remote_service: dict | None = {"isEnabled": False, "expiryTime": "2026-05-31T05:57:05Z", "sessionId": "1"}
     alert_list = ["SystemConnectedToGrid"]
     # The export rule in the gateway's own config (None = not set).
     export_rule: str | None = "pv_only"
@@ -103,6 +105,9 @@ class FakePowerwall:
     tariff: dict | None = None
     tariff_applied: dict | None = None
     tariff_writes_ok = True
+    # Cloud energy history (calendar_history, kind energy): period -> entries
+    # (Wh); None = Tesla doesn't answer it.
+    history: dict[str, list[dict]] | None = None
 
     def __init__(self, host: str = "", cloudmode: bool = False, **kwargs: Any) -> None:
         self.kwargs = {"host": host, "cloudmode": cloudmode, **kwargs}
@@ -131,6 +136,7 @@ class FakePowerwall:
         self.dispatches: list[tuple[float, int]] = []
         self.resumes = 0
         self.writes: list[tuple[str, Any]] = []
+        self.history_reads: list[str] = []  # cloud energy history periods asked for
         FakePowerwall.instances.append(self)
 
     # reads
@@ -247,6 +253,10 @@ class FakePowerwall:
 
     def status(self):
         return {"start_time": "2026-10-22 07:26:37 +1030"}
+
+    def get_device_controller(self):
+        grant = FakePowerwall.remote_service
+        return {"system": {"supportMode": {"remoteService": dict(grant)}} if grant is not None else {}}
 
     def alerts(self):
         return list(FakePowerwall.alert_list)
@@ -392,6 +402,7 @@ class FakeSite:
 
     def __init__(self, api, *, site_id=None, **kwargs: Any) -> None:
         self.api = api
+        self.site_id = site_id or 42
         self.fake = FakePowerwall(cloudmode=True, siteid=site_id)
 
     async def connect(self):
@@ -415,6 +426,16 @@ class FakeSite:
 
     async def get_site_info(self, force=False):
         return self._response(self.fake.client.get_site_config(), "site_info")
+
+    async def get_history(self, kind, period="day", *, force=False, **kwargs):
+        """calendar_history: FakePowerwall.history[period] (Wh entries)."""
+        from aiopytedapi.cloud import CloudResponseError, SiteHistory
+
+        self.fake.history_reads.append(period)
+        if FakePowerwall.cloud_reads_fail or FakePowerwall.history is None:
+            raise CloudResponseError("the calendar_history answer is not an object")
+        series = tuple(FakePowerwall.history.get(period) or ())
+        return SiteHistory(kind, period, "UTC", series, {"time_series": list(series)})
 
     async def get_live_status(self, force=False):
         return self._response(self.fake.client.get_site_power(), "live_status")
@@ -492,7 +513,7 @@ def cloud_net():
     """No test reaches the internet: the reachability check answers CloudNet.up."""
     CloudNet.up, CloudNet.checked = True, []
 
-    def reachable(url: str) -> bool:
+    def reachable(hass, url: str) -> bool:
         CloudNet.checked.append(url)
         return CloudNet.up
 
@@ -515,6 +536,7 @@ def fake_powerwall():
     FakePowerwall.lan_failed = False
     FakePowerwall.soe = 52.5
     FakePowerwall.alert_list = ["SystemConnectedToGrid"]
+    FakePowerwall.remote_service = {"isEnabled": False, "expiryTime": "2026-05-31T05:57:05Z", "sessionId": "1"}
     FakePowerwall.export_rule = "pv_only"
     FakePowerwall.grid_charging_disallow = True
     FakePowerwall.cloud_reads_fail = False
@@ -534,7 +556,13 @@ def fake_powerwall():
     FakePowerwall.tariff_applied = None
     FakePowerwall.tariff_writes_ok = True
     FakeHttp.closed = 0
+    def relay_powerwall(api, site_id, key, *, din, cache_seconds=5.0, allow_commands=False):
+        """The gateway through the cloud relay: a local fake that knows it."""
+        return FakeLibraryPowerwall(None, "cloud", key=key, din=din, customer_login=False,
+                                    relay=(api, site_id), cache_seconds=cache_seconds, allow_commands=allow_commands)
+
     with patch("custom_components.tesla_tedapi.client.Powerwall", FakeLibraryPowerwall), \
+            patch("custom_components.tesla_tedapi.client.relay_powerwall", relay_powerwall), \
             patch("custom_components.tesla_tedapi.client.load_key",
                   lambda path: SimpleNamespace(path=path, public_key_der=b"this-key")), \
             patch("aiopytedapi.cloud.EnergySiteClient", FakeSite), \
@@ -633,6 +661,14 @@ def cloud(fake) -> FakePowerwall | None:
     return found[-1] if found else None
 
 
+def relay(fake, *, commands: bool | None = None) -> FakePowerwall | None:
+    """The gateway through the cloud relay (a local-mode fake built with
+    relay=); commands=True picks the one that may send battery commands."""
+    found = [p for p in fake.instances if p.kwargs.get("relay")
+             and (commands is None or bool(p.kwargs.get("allow_commands")) == commands)]
+    return found[-1] if found else None
+
+
 # ---- Fleet API (Tesla Fleet / Teslemetry sign-in made here) ----
 
 # A Teslemetry sign-in made here (the simplest kind: a fixed token).
@@ -671,6 +707,8 @@ class FakeFleetServer:
         self.region: str | None = None  # Teslemetry's metadata region
         self.sites = [{"energy_site_id": 42, "gateway_id": DIN, "site_name": "Home"}]
         self.tariff: dict | None = None
+        # calendar_history (kind energy): period -> time_series entries (Wh).
+        self.history: dict[str, list[dict[str, Any]]] = {}
         self.fail: Exception | None = None
         self.hang = False
 
@@ -697,6 +735,9 @@ class FakeFleetServer:
             return {"response": {**self.info, **({"tariff_content_v2": self.tariff} if self.tariff else {})}}
         if path.endswith("/live_status"):
             return {"response": self.live}
+        if "/calendar_history?" in path:
+            query = dict(part.split("=", 1) for part in path.split("?", 1)[1].split("&"))
+            return {"response": {"period": query["period"], "time_series": self.history.get(query["period"], [])}}
         if path.endswith("/time_of_use_settings"):
             self.tariff = body["tou_settings"]["tariff_content_v2"]
         return {"response": {"code": 201, "message": "Updated"}}

@@ -12,15 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 import json
 import re
 import threading
 import time
 from typing import Any
+from urllib.parse import urlencode
 
 import aiohttp
-from aiopytedapi.cloud import check_key_state
+from aiopytedapi.cloud import SiteHistory, check_key_state
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -197,6 +198,17 @@ class FleetApi:
         resp = await self.request("GET", f"api/1/energy_sites/{site_id}/live_status")
         live = resp.get("response") if isinstance(resp, dict) else None
         return live if isinstance(live, dict) else {}
+
+    async def energy_history(self, site_id: int, period: str, time_zone: str) -> SiteHistory:
+        """The site's energy history for one period (calendar_history, kind
+        energy) as aiopytedapi's SiteHistory, its time_series entries in Wh.
+        The period is around now, in the site's time zone."""
+        query = urlencode({"kind": "energy", "period": period, "time_zone": time_zone})
+        resp = await self.request("GET", f"api/1/energy_sites/{site_id}/calendar_history?{query}")
+        answer = resp.get("response") if isinstance(resp, dict) else None
+        series = answer.get("time_series") if isinstance(answer, dict) else None
+        entries = tuple(entry for entry in series if isinstance(entry, dict)) if isinstance(series, list) else ()
+        return SiteHistory("energy", period, time_zone, entries, answer if isinstance(answer, dict) else {})
 
     async def post(self, site_id: int, endpoint: str, body: dict[str, Any]) -> Any:
         return await self.request("POST", f"api/1/energy_sites/{site_id}/{endpoint}", body)
@@ -395,6 +407,17 @@ class FleetBackup:
         tariff = info.get("tariff_content") or info.get("tariff_content_v2")
         return tariff if isinstance(tariff, dict) and tariff else None
 
+    def get_energy_history(self, period: str) -> SiteHistory:
+        """Tesla's energy history for one period, in the site's own time
+        zone (site_info), else UTC."""
+        zone = self._site_info().get("installation_time_zone")
+        zone = zone if isinstance(zone, str) and zone else "UTC"
+        return self._run(lambda api: api.energy_history(self._site_id, period, zone))
+
+    def relay_api(self) -> tuple[Any, int]:
+        """This sign-in as aiopytedapi's CloudApi, and the site, for the cloud relay."""
+        return RelayCloudApi(self._api), self._site_id
+
     # -- writes ----------------------------------------------------------
 
     def _command(self, endpoint: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -489,3 +512,22 @@ async def async_register_key(api: FleetApi, site_id: int, public_der: bytes) -> 
 
 async def async_key_state(api: FleetApi, site_id: int, public_der: bytes) -> int | None:
     return key_state_from(await api.list_authorized_clients(site_id), public_der)
+
+
+class RelayCloudApi:
+    """Our Fleet API client with aiopytedapi's CloudApi face (request with
+    params and json, products), for the cloud relay's requests."""
+
+    def __init__(self, api: FleetApi) -> None:
+        self._api = api
+
+    async def request(self, method: str, path: str, *, params: Mapping[str, Any] | None = None,
+                      json: Any = None) -> Any:
+        if params:
+            path = f"{path}?{urlencode({k: str(v) for k, v in params.items()})}"
+        return await self._api.request(method, path, json)
+
+    async def products(self) -> list[dict[str, Any]]:
+        resp = await self._api.request("GET", "api/1/products")
+        products = resp.get("response") if isinstance(resp, dict) else None
+        return [p for p in products if isinstance(p, dict)] if isinstance(products, list) else []

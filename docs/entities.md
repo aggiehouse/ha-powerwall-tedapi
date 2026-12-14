@@ -1,6 +1,6 @@
 # Entities
 
-All entities belong to one device per gateway, **Powerwall TEDAPI**. Entity IDs below assume the default name with no area; see [conventions](README.md#conventions-in-these-pages) if yours differ.
+All entities belong to one device per gateway, **Powerwall TEDAPI**, unless **One device per Powerwall** is on (the default for entries set up with 2.11.0 or later): each Powerwall's pack, fan, solar input and inverter sensors then sit on its own device (see [Setup](setup.md#one-device-per-powerwall)). Entity IDs below assume the default name with no area; see [conventions](README.md#conventions-in-these-pages) if yours differ.
 
 **Which entities you get depends on your setup:**
 
@@ -15,9 +15,9 @@ All entities belong to one device per gateway, **Powerwall TEDAPI**. Entity IDs 
 
 **When the gateway can't be reached,** readings show *unavailable* (never stale values); with the **Cloud readings while the gateway is unreachable** option, power, battery level, **Battery energy remaining** and **Battery full capacity** come from the cloud backup instead (attribute `source: cloud`, and `last_updated` for when the cloud took the reading). [Grid status and Grid connected](cloud-backup.md#how-it-behaves) can also use a recent cloud reading. Settings stay usable through the cloud backup if you have one. Outage history and **Setup health** stay available, and **Connection path** says how readings arrive, also when none do.
 
-**Cloud only** ([no local connection](setup.md#d-cloud-only-no-local-connection)): the entry has the [power](#power) sensors, **Battery level**, **Battery energy remaining**, **Battery full capacity**, **Grid status**, **Grid connected**, **Setup health**, the settings (⚙️), the cloud backup's entities (☁️), the Tesla tariff and Wall Connectors. The readings carry `source: cloud`, and the grid status is *Up* or *Down* only. Nothing else on this page is created.
+**Cloud only** ([no local connection](setup.md#d-cloud-only-no-local-connection)): the entry has the [power](#power) sensors (with **Grid services power** and **Generator power**, which only the cloud reports), **Battery level**, **Battery energy remaining**, **Battery full capacity**, **Backup time remaining**, **Grid status**, **Grid connected**, **Setup health**, the [lifetime](#lifetime-for-the-energy-dashboard) and [today](#today) energy sensors and the [energy flows](#energy-flows) from Tesla's own history ([Energy from the cloud](#energy-from-the-cloud)), the settings (⚙️), the cloud backup's entities (☁️), the Tesla tariff and Wall Connectors. The readings carry `source: cloud`, and the grid status is *Up* or *Down* only. Nothing else on this page is created — unless the entry has a registered key and **Read the gateway through Tesla's cloud** is on ([Setup](setup.md#d-cloud-only-no-local-connection)): then the gateway's own readings arrive through Tesla every 5 minutes and the entry has everything a signed connection without the customer login has, read-only (no buttons, no battery dispatch, no settings restore), with **Connection path** *Signed, through Tesla's cloud*.
 
-**Signed connection without the customer login** ([Which password?](setup.md#which-password)): the gateway gives its energy counters only with the login, so these aren't created: the [lifetime](#lifetime-for-the-energy-dashboard) and [today](#today) energy sensors, the two *(net)* battery sensors, **Grid counter check**, **Own use energy** and **Battery round-trip efficiency**. Everything else is.
+**Signed connection without the customer login** ([Which password?](setup.md#which-password)): the gateway gives its energy counters only with the login, so these aren't created: the two *(net)* battery sensors, **Grid counter check**, **Own use energy** and **Battery round-trip efficiency**. The [lifetime](#lifetime-for-the-energy-dashboard) and [today](#today) energy sensors are created when the entry has a cloud backup, from Tesla's history ([Energy from the cloud](#energy-from-the-cloud)); the flows stay the local attribution. Everything else is.
 
 - [Power](#power)
 - [Battery](#battery)
@@ -51,6 +51,8 @@ Signs follow Home Assistant's convention: **battery + discharging / − charging
 | Battery charge power | `sensor.powerwall_tedapi_battery_charge_power` | W | Never negative: 0 while discharging. |
 | Solar input *A–F* power 🔍 | `sensor.powerwall_tedapi_solar_input_a_power` … | W | Powerwall 3 built-in inverter, one per input in use (one that has produced 20 W or more). Attribute `state` (the input's state). With solar on its own inverter they aren't created: an input counts as in use from 20 W, 60 V or an active state. An input in use keeps its sensors after a restart at night (0 W until morning). With several inverters, later ones are numbered (`2A`). |
 | Solar input *A–F* voltage / current 🔍🚫 | `…_solar_input_a_voltage`, `…_solar_input_a_current` | V, A | Same inputs. |
+| Grid services power ☁️🔍 | `sensor.powerwall_tedapi_grid_services_power` | W | [Cloud only](setup.md#d-cloud-only-no-local-connection): the power a grid services program (a VPP) is having the Powerwall deliver, as Tesla's live status reports it. Only on sites enrolled in grid services. |
+| Generator power ☁️🔍🚫 | `sensor.powerwall_tedapi_generator_power` | W | Cloud only: a backup generator on the site, once Tesla has reported it producing. |
 
 ## Battery
 
@@ -59,8 +61,8 @@ Signs follow Home Assistant's convention: **battery + discharging / − charging
 | **Battery level** | `sensor.powerwall_tedapi_battery_level` | % | **Same scale as the Tesla app.** Use this one in automations; dispatch limits use it too. |
 | Battery state of energy 🩺 | `sensor.powerwall_tedapi_battery_state_of_energy` | % | The gateway's raw value, about 2–4 points higher than the app (the app hides the bottom 5 %: app = (raw − 5) ÷ 0.95). |
 | Battery energy remaining | `sensor.powerwall_tedapi_battery_energy_remaining` | kWh | Includes the bottom 5 % of the battery that the Tesla app hides, as **Battery full capacity** does. Attribute: `usable_kwh`, the energy above the app's 0 %. |
-| Battery full capacity 🩺 | `sensor.powerwall_tedapi_battery_full_capacity` | kWh | Attributes: each pack's `serial` and `full_kwh`. |
-| Backup time remaining | `sensor.powerwall_tedapi_backup_time_remaining` | h | How long the usable energy (above the app's 0 %) lasts at the current home load. The Powerwall stops there in an outage too; the backup reserve doesn't apply then. |
+| Battery full capacity 🩺 | `sensor.powerwall_tedapi_battery_full_capacity` | kWh | Attributes: each pack's `serial` and `full_kwh`. [Cloud only](setup.md#d-cloud-only-no-local-connection), for a site Tesla gives no capacity figures for: the rated capacity from Tesla's site info, with **Battery energy remaining** and **Backup time remaining** worked out from the battery level; attribute `basis: nameplate` says so (an estimate: a rated capacity doesn't fall with age). |
+| Backup time remaining | `sensor.powerwall_tedapi_backup_time_remaining` | h | How long the usable energy (above the app's 0 %) lasts at the current home load. The Powerwall stops there in an outage too; the backup reserve doesn't apply then. From a cloud reading: the usable energy divided by the home power, made once Tesla reports the energy figures. |
 | Battery round-trip efficiency 🩺 | `sensor.powerwall_tedapi_battery_round_trip_efficiency` | % | Lifetime energy out of the battery ÷ lifetime energy in (the gateway's counters). Measured at the battery, so conversion losses aren't included: the round trip seen from the grid is lower. Unknown below 50 kWh charged, and above 100 % (the counters then don't cover the same energy). Attributes: `charged_kwh` and `discharged_kwh` (the lifetime counters it divides), `basis` (`battery_side_lifetime`), `min_charged_kwh` and `unknown_reason` (`not_enough_history`, `counters_disagree` or `no_counters` when it's unknown). |
 | Battery capacity trend 🩺 | `sensor.powerwall_tedapi_battery_capacity_trend` | %/y | How fast the full capacity changes, in % of the rated 13.5 kWh per year (negative while it falls): a straight line through one sample a day of the full capacity per pack. *Unknown* until there are 30 samples over 90 days. Starts over when a pack is added or removed (a new pack count that lasts into the next day). The gateway's capacity estimate moves with the seasons, so read it over a year or more. Attributes: `kwh_per_year`, `fit_kwh`, `samples`, `days`. |
 | Battery warranty level date (estimate) 🩺 | `sensor.powerwall_tedapi_battery_warranty_level_date_estimate` | | When that line reaches the warranty level (70 % of 13.5 kWh). *Unknown* while the trend is flat or rising. An extrapolation, not a prediction. |
@@ -155,12 +157,26 @@ With **Fast polling interval for power** set they follow quick changes more clos
 
 The flows are the energy delivered at the gateway. **Home energy consumed** and the battery counters also include the Powerwall's own conversion and standby use (typically 80–220 W, more while the battery charges or discharges hard), so the flows add up to a little less.
 
+### Energy from the cloud
+
+Without the gateway's counters ([cloud only](setup.md#d-cloud-only-no-local-connection), or a [signed connection without the customer login](setup.md#which-password) that has a cloud backup), the same lifetime and today sensors are made from the energy history Tesla's cloud keeps for the site (what the Tesla app's Energy screen shows), read every 5 minutes through the cloud backup. They carry `source: cloud` and `last_updated`. The lifetime figures are the sum of Tesla's yearly totals since the installation, so they don't match a gateway's counters to the kWh; today's are Tesla's for the site's local day, and reset at Tesla's midnight. While the cloud doesn't answer, the last values stay.
+
+In cloud only the seven [flow sensors](#energy-flows) come from the same history, with Tesla's own attribution (solar to home, grid to battery, …). The *(net)* battery sensors, **Grid counter check**, **Own use energy** and **Battery round-trip efficiency** need the gateway's counters and aren't made.
+
+Energy the gateway has no counter for, each made once Tesla's history has counted some (and kept from then on), lifetime and today (🚫):
+
+| Entity | Entity ID | Notes |
+|---|---|---|
+| Grid services energy imported | `sensor.powerwall_tedapi_grid_services_energy_imported` | Energy the grid operator's program (a VPP) had the Powerwall take from the grid. |
+| Grid services energy exported | `sensor.powerwall_tedapi_grid_services_energy_exported` | … and send to it. |
+| Generator energy produced | `sensor.powerwall_tedapi_generator_energy_produced` | A backup generator on the site. |
+
 ## Grid
 
 | Entity | Entity ID | Notes |
 |---|---|---|
-| **Grid connected** | `binary_sensor.powerwall_tedapi_grid_connected` | On while the Powerwall is on the grid. Off during an outage, *Go off-grid*, and while it syncs to reconnect. Attribute `grid_status`: `UP`, `DOWN` or `SYNCING`. From a [cloud reading](cloud-backup.md#how-it-behaves): `source: cloud` and `last_updated` (when the cloud took it). With a signed connection it also shows an [off-grid run](actions.md#tesla_tedapigo_off_grid) started here: `off_grid_run`, `off_grid_since`, `reconnect_at`, `reconnect_below`, `curtailment` (a run started to limit solar), `last_end_reason`. |
-| Grid status | `sensor.powerwall_tedapi_grid_status` | `up`, `down` or `syncing` (shown as *Up*, *Down*, *Syncing* in your language). From a [cloud reading](cloud-backup.md#how-it-behaves): attributes `source: cloud` and `last_updated`. |
+| **Grid connected** | `binary_sensor.powerwall_tedapi_grid_connected` | On while the Powerwall is on the grid. Off during an outage, *Go off-grid*, and while it syncs to reconnect. Attribute `grid_status`: `UP`, `DOWN` or `SYNCING`. From a [cloud reading](cloud-backup.md#how-it-behaves): `source: cloud`, `last_updated` (when the cloud took it) and `island_status`, Tesla's own word for it (`on_grid`, `off_grid_unintentional` for an outage, `off_grid_intentional` for *Go off-grid*). With a signed connection it also shows an [off-grid run](actions.md#tesla_tedapigo_off_grid) started here: `off_grid_run`, `off_grid_since`, `reconnect_at`, `reconnect_below`, `curtailment` (a run started to limit solar), `last_end_reason`. |
+| Grid status | `sensor.powerwall_tedapi_grid_status` | `up`, `down` or `syncing` (shown as *Up*, *Down*, *Syncing* in your language). From a [cloud reading](cloud-backup.md#how-it-behaves): attributes `source: cloud`, `last_updated` and `island_status` (as above). |
 | Grid frequency 🩺 | `sensor.powerwall_tedapi_grid_frequency` | Hz. |
 | Grid voltage 🩺 | `sensor.powerwall_tedapi_grid_voltage` | V. |
 | Last grid outage | `sensor.powerwall_tedapi_last_grid_outage` | When the last (or current) outage started. Attributes: `ended`, `ongoing`. |
@@ -241,10 +257,14 @@ The experimental **On-grid solar curtailment** switch works the same way (`switc
 
 | Entity | Entity ID | Notes |
 |---|---|---|
-| **Dispatch active** 🔑 | `binary_sensor.powerwall_tedapi_dispatch_active` | On while a [battery dispatch](actions.md#tesla_tedapidispatch_battery_power) started here runs. Attributes: `power_watts`, `started`, `ends`, `min_soc`, `max_soc`, `target_soc` (for `charge_to` / `discharge_to`), `freeze` and `max_power_watts` (for [`freeze_battery`](actions.md#tesla_tedapifreeze_battery)), and `last_end_reason` when idle. |
+| **Dispatch active** 🔑 | `binary_sensor.powerwall_tedapi_dispatch_active` | On while a [battery dispatch](actions.md#tesla_tedapidispatch_battery_power) started here runs. Attributes: `power_watts`, `started`, `ends`, `min_soc`, `max_soc`, `target_soc` (for `charge_to` / `discharge_to`), `freeze` and `max_power_watts` (for [`freeze_battery`](actions.md#tesla_tedapifreeze_battery)), `fallback` and `via_cloud` while the firmware refuses battery commands ([Actions](actions.md#tesla_tedapicharge_to--tesla_tedapidischarge_to)), and `last_end_reason` when idle. |
+| **Remote service access** 🔑 🩺 | `binary_sensor.powerwall_tedapi_remote_service_access` | On while **Remote Service Access** is on in the Tesla app (Settings → Manage Access): Tesla's cloud may then send the gateway commands, which the option [battery commands through Tesla's cloud](configuration.md) needs. Attribute `expires`. From the gateway's own status, read every 5 minutes; only on gateways that report it. |
 | **Backup event** 🔑 | `binary_sensor.powerwall_tedapi_backup_event` | On while a backup event runs: a [max backup](actions.md#tesla_tedapistart_max_backup) started here or in the Tesla app, or one Storm Watch scheduled. The Powerwall then charges to full and holds it. Attributes: `kind` (`manual` or the event's name), `start`, `end`; when none is running, the next scheduled one. When the gateway replaces a running event with one of the same kind (for example an updated weather warning), `start` keeps the time it first began. Read every 5 minutes, and at the next poll after **Storm Watch active** changes. |
 | Storm Watch active ☁️ | `binary_sensor.powerwall_tedapi_storm_watch_active` | Tesla's Storm Watch is preparing for severe weather. |
 | Grid services active ☁️ | `binary_sensor.powerwall_tedapi_grid_services_active` | Tesla reports grid services (for example a virtual power plant) as active on the site. Only on sites enrolled in grid services. |
+| Backup capable ☁️🩺 | `binary_sensor.powerwall_tedapi_backup_capable` | Whether the site can power the house in an outage, as Tesla reports it. |
+| Permission to operate ☁️🩺 | `binary_sensor.powerwall_tedapi_permission_to_operate` | The site's permission to operate (commissioned, allowed to export), where Tesla reports it. |
+| VPP backup reserve ☁️🩺 | `sensor.powerwall_tedapi_vpp_backup_reserve` | %. The battery level a grid services program keeps back during its events, where Tesla reports it. |
 | Tesla tariff 🩺 | `sensor.powerwall_tedapi_tesla_tariff` | Only with the **Tesla tariff (cloud)** option. See [Tesla tariff](tesla-tariff.md). |
 
 Cloud states come from the cloud backup every 30 minutes. Their `cloud_backend` attribute says which.
@@ -288,13 +308,16 @@ See [Alerts](alerts.md) for what they mean.
 
 ## Wall Connector
 
-☁️ From the cloud backup's live status (the gateway doesn't report Wall Connectors), read every minute through Tesla Fleet or Teslemetry and every 5 minutes through the Owner API. One set per Wall Connector, named after the last four characters of its serial number.
+☁️ From the cloud backup's live status (the gateway doesn't report Wall Connectors), read every minute through Teslemetry and every 5 minutes through the Owner API or your own Tesla Fleet app. One set per Wall Connector, named after the last four characters of its serial number.
 
 | Entity | Example entity ID | Notes |
 |---|---|---|
 | Wall Connector *1234* power | `sensor.powerwall_tedapi_wall_connector_1234_power` | W. |
 | Wall Connector *1234* state 🩺 | `…_wall_connector_1234_state` | Tesla's own state number, as the cloud reports it (not translated into a name). |
 | Wall Connector *1234* fault state 🩺🚫 | `…_wall_connector_1234_fault_state` | Tesla's fault state number. |
+| Wall Connector *1234* vehicle 🩺 | `…_wall_connector_1234_vehicle` | The VIN of the vehicle plugged in, or `disconnected`. |
+
+Tesla's cloud also keeps each Wall Connector's charge sessions (`telemetry_history`, kind `charge`). Nobody has shown this integration what a session looks like yet, so there is no energy sensor per Wall Connector: if you have one, a [hardware report](https://github.com/cnapagoda/ha-powerwall-tedapi/issues/new?template=hardware_report.yml) with the integration's diagnostics would let it be added.
 
 ## Tesla tariff
 
@@ -317,7 +340,7 @@ All diagnostic 🩺.
 | Inverter heatsink temperature | `sensor.powerwall_tedapi_inverter_heatsink_temperature` | °C. Powerwall 3 only. Doesn't change on some firmware. |
 | Inverter *2* ambient / heatsink temperature 🔍 | `sensor.powerwall_tedapi_inverter_2_ambient_temperature` | °C. With more than one Powerwall 3: each further Powerwall's inverter, numbered like its fans (*Fan 2A*). The unnumbered sensors above are the leader's. |
 | Fan *A*/*B* speed 🔍 | `sensor.powerwall_tedapi_fan_a_speed` | rpm. Powerwall 3: the inverter's two fans, with the drive `duty` (%) as an attribute. With more than one Powerwall 3, *Fan A* and *B* are the leader's, and the next inverters' fans are *Fan 2A*, *Fan 2B* and so on. Powerwall+: one fan per built-in solar inverter (*Fan 1*, *Fan 2*, …), with `target_rpm`. Only on a Powerwall 3 or Powerwall+: a Powerwall 2 without the built-in solar inverter has no fan sensors. |
-| Firmware version | `sensor.powerwall_tedapi_firmware_version` | For example `26.34.1`. Attributes: `build`, `previous_version`, `updated_at`. The last two stay empty until the integration has seen a firmware update. |
+| Firmware version | `sensor.powerwall_tedapi_firmware_version` | For example `26.34.1`. Attributes: `build`, `previous_version`, `updated_at`. The last two stay empty until the integration has seen a firmware update. [Cloud only](setup.md#d-cloud-only-no-local-connection): from Tesla's site info, where it has one (`source: cloud`); no update tracking. |
 | Gateway last started | `sensor.powerwall_tedapi_gateway_last_started` | When the gateway last restarted. |
 
 ## Network, site limits and keys
@@ -329,7 +352,7 @@ Read from the gateway every 5 minutes (the site limits with each full read where
 | Network connection 🩺🔍 | `sensor.powerwall_tedapi_network_connection` | The interface the gateway uses for its internet connection: *Wi-Fi*, *Ethernet*, *Cellular* or *None*. Attribute `interfaces`: per interface `enabled`, `connected`, `internet`, `tesla` (reaches Tesla's servers), `signal` and `state`. A Powerwall 2 reports this over the Gateway Wi-Fi only: on the signed connection it needs a Wi-Fi fallback address. |
 | Wi-Fi signal / Cellular signal 🩺🔍 | `sensor.powerwall_tedapi_wi_fi_signal` | %, as the gateway reports it. |
 | Wi-Fi / Ethernet / Cellular internet 🩺🔍 | `binary_sensor.powerwall_tedapi_wi_fi_internet` | On while the gateway reaches the internet over that interface. Attributes: `enabled`, `connected`, `tesla` (reaches Tesla's servers) and `state`. |
-| Site import limit / Site export limit 🩺🔍 | `sensor.powerwall_tedapi_site_export_limit` | kW. *Unknown* with `limited: false` when no limit is set. Change them with [`set_site_limit`](actions.md#tesla_tedapiset_site_limit) or the numbers below. |
+| Site import limit / Site export limit 🩺🔍 | `sensor.powerwall_tedapi_site_export_limit` | kW. *Unknown* with `limited: false` when no limit is set. Change them with [`set_site_limit`](actions.md#tesla_tedapiset_site_limit) or the numbers below. [Cloud only](setup.md#d-cloud-only-no-local-connection): read from Tesla's site info every 30 minutes (`source: cloud`), with no way to change them. |
 | Site import limit / Site export limit (numbers) 🔑🔍🚫 | `number.powerwall_tedapi_site_export_limit` | Set a limit in kW (0 to 10,000, in steps of 0.1) from a dashboard or an automation. *Unknown* while no limit is set. A new value is sent at once, without the action's `confirm`: read the [caution](actions.md#tesla_tedapiset_site_limit) before you enable them. To remove a limit, use the action. |
 | Registered keys 🩺🔍 | `sensor.powerwall_tedapi_registered_keys` | How many keys are registered with the gateway (the Tesla app, vehicles, this integration), in any state: only verified keys can send commands. Attributes: `states` (how many in each state), `this_key` (the state of this integration's key, signed connection), `keys` (each key's fingerprint start, type, roles, state and when it was added). Remove one with [`remove_registered_key`](actions.md#tesla_tedapiremove_registered_key). |
 | Calibration delays left 🔑🩺🔍 | `sensor.powerwall_tedapi_calibration_delays_left` | How many more times the battery calibration can be postponed. Attributes `max_calibration_delays`, `delay_remaining_seconds`. Only where the firmware reports it (a Powerwall 3 on 26.34.3 doesn't). |
@@ -340,7 +363,7 @@ Read from the gateway every 5 minutes (the site limits with each full read where
 |---|---|---|
 | **Setup health** 🩺 | `sensor.powerwall_tedapi_setup_health` | *OK* or *Needs attention*. Stays available while the gateway is down. See below. |
 | Connection 🩺🚫 | `sensor.powerwall_tedapi_connection` | *Signed (v1r)* or *Wi-Fi password*: the connection actually in use. |
-| **Connection path** 🩺 | `sensor.powerwall_tedapi_connection_path` | How the latest reading came: *Signed connection*, *Signed, over the Wi-Fi fallback*, *Wi-Fi password*, *Cloud backup only* or *None*. Stays available when the other entities aren't. While the gateway can't be reached: `last_local_read` (when it last answered) and `last_known_settings` (the settings it last reported, with `read_at`; not recorded). |
+| **Connection path** 🩺 | `sensor.powerwall_tedapi_connection_path` | How the latest reading came: *Signed connection*, *Signed, over the Wi-Fi fallback*, *Wi-Fi password*, *Signed, through Tesla's cloud* (the cloud relay), *Cloud backup only* or *None*. Stays available when the other entities aren't. While the gateway can't be reached: `last_local_read` (when it last answered) and `last_known_settings` (the settings it last reported, with `read_at`; not recorded). |
 
 **Setup health attributes:**
 

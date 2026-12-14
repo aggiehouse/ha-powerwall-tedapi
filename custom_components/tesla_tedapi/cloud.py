@@ -8,14 +8,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import logging
 import os
 import time
 from typing import Any
 
-from aiopytedapi import cloud as tesla
+import aiohttp
+from aiopytedapi import SiteLimits, cloud as tesla
+from aiopytedapi.models import EXPORT_LIMIT_KEY, IMPORT_LIMIT_KEY
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .client import wait_for
 from .const import (
@@ -24,6 +27,7 @@ from .const import (
     BACKEND_FLEET,
     BACKEND_OWNER,
     CLOUD_AUTH_FAILURES,
+    CLOUD_LIVE_SECONDS_OWNER,
     OWNER_RENEW_RETRY_SECONDS,
     OWNER_RENEW_SECONDS,
     SITE_FILE,
@@ -36,17 +40,30 @@ LABELS = {BACKEND_OWNER: "Owner API", BACKEND_FLEET: "Tesla Fleet"}
 PROBE_TIMEOUT = 5
 
 
-def reachable(url: str) -> bool:
-    """Whether the server at url answers at all (blocking). Any HTTP answer
-    below 500 counts, even a refusal; a connection error, a timeout or a
-    server error means it can't be asked right now."""
-    import requests  # noqa: PLC0415
-
+async def async_reachable(hass: HomeAssistant, url: str) -> bool:
+    """Whether the server at url answers at all, asked through Home
+    Assistant's web session. Any HTTP answer below 500 counts, even a
+    refusal; a connection error, a timeout or a server error means it can't
+    be asked right now."""
+    session = async_get_clientsession(hass)
     try:
-        response = requests.head(url, timeout=PROBE_TIMEOUT, allow_redirects=False)
-    except requests.RequestException:
+        async with session.head(url, timeout=aiohttp.ClientTimeout(total=PROBE_TIMEOUT),
+                                allow_redirects=False) as response:
+            return response.status < 500
+    except (aiohttp.ClientError, TimeoutError, OSError):
         return False
-    return response.status_code < 500
+
+
+def reachable(hass: HomeAssistant, url: str) -> bool:
+    """async_reachable for the worker threads the cloud backups run in. On
+    the event loop itself (nothing to wait from) the server counts as
+    reachable, so the failure is counted."""
+    try:
+        return bool(wait_for(hass, async_reachable(hass, url), PROBE_TIMEOUT + 2))
+    except TimeoutError:
+        return False
+    except RuntimeError:
+        return True
 
 
 @dataclass(eq=False)
@@ -74,16 +91,26 @@ class CloudBackend:
     # at most every extras_seconds.
     extras: tuple[float, dict[str, Any]] | None = None
     extras_seconds: float = 0
+    # How often the live status is read at most (Teslemetry's plan allows a
+    # minute; the Owner API is rate limited and a Tesla Fleet app is billed).
+    live_seconds: float = CLOUD_LIVE_SECONDS_OWNER
     # The site's live status: (monotonic time, values), read only when it is
     # needed (Wall Connectors, cloud readings) and at most every
     # CLOUD_LIVE_SECONDS_*.
     live: tuple[float, dict[str, Any]] | None = None
+    # The site's energy history (period -> aiopytedapi SiteHistory): (monotonic
+    # time, histories), read only without the gateway's counters and at most
+    # every CLOUD_HISTORY_SECONDS.
+    history: tuple[float, dict[str, Any]] | None = None
     # When that live status was read (UTC).
     live_at: datetime | None = None
     # That live status had no usable grid state (see CLOUD_GRID_RETRY_SECONDS).
     live_no_grid: bool = False
     # The name shown for it, when it isn't the backend's own (Teslemetry).
     display: str | None = None
+    # For the reachability check (Home Assistant's web session); without it
+    # every failure counts.
+    hass: HomeAssistant | None = None
 
     @property
     def label(self) -> str:
@@ -110,7 +137,7 @@ class CloudBackend:
         toward the sign-in repair only while the server can be reached: during
         an internet outage the sign-in may well still be good."""
         url = self.server()
-        if url and not reachable(url):
+        if url and self.hass is not None and not reachable(self.hass, url):
             if not self.offline:
                 _LOGGER.info("%s can't be reached (is the internet connection down?); "
                              "not counted as a sign-in problem", self.label)
@@ -157,7 +184,53 @@ def site_extras(info: dict[str, Any], user_settings: dict[str, Any], components:
         # readings are only fetched when there is one.
         "wall_connectors": len(_dicts(components.get("wall_connectors"))
                                or _dicts(live.get("wall_connectors"))) or None,
+        # What else the site info has, for an entry without the gateway
+        # (cloud only): its firmware, the rated battery capacity, the site
+        # limits an installer set, and three states the Tesla app shows. The
+        # *_reported flags say the site gives the value at all.
+        "firmware_version": version if isinstance(version := info.get("version"), str) and version else None,
+        "nameplate_energy_wh": nameplate if _number(nameplate := info.get("nameplate_energy")) and nameplate > 0
+        else None,
+        "vpp_backup_reserve": vpp if _number(vpp := info.get("vpp_backup_reserve_percent")) else None,
+        "vpp_backup_reserve_reported": _number(info.get("vpp_backup_reserve_percent")),
+        "backup_capable": capable if isinstance(capable := live.get("backup_capable"), bool) else None,
+        "backup_capable_reported": isinstance(live.get("backup_capable"), bool),
+        "permission_to_operate": (pto := _permission(info, components)),
+        "permission_to_operate_reported": pto is not None,
+        "site_limits": (SiteLimits.from_site_info(info).to_dict()
+                        if any(key in info for key in (IMPORT_LIMIT_KEY, EXPORT_LIMIT_KEY)) else None),
     }
+
+
+def _permission(info: dict[str, Any], components: dict[str, Any]) -> bool | None:
+    """Whether the site has its permission to operate (commissioned, allowed
+    to export). Tesla has reported it under a few names; None when absent."""
+    for key in ("permission_to_export", "permission_to_operate", "pto"):
+        for source in (info, components):
+            if isinstance(source.get(key), bool):
+                return source[key]
+    return None
+
+
+def nameplate_readings(readings: dict[str, Any], nameplate_wh: Any) -> dict[str, Any]:
+    """Capacity figures from the rated capacity (site info's nameplate_energy)
+    for a site whose live status gives none: the full capacity as rated, and
+    the remaining and usable energy from the battery level, on the gateway's
+    scale (the app hides the bottom APP_HIDDEN_PCT). Estimates: a rated
+    capacity doesn't fall with age. {} without a nameplate."""
+    if not _number(nameplate_wh) or nameplate_wh <= 0:
+        return {}
+    full = round(float(nameplate_wh) / 1000, 2)
+    values: dict[str, Any] = {"battery_full_kwh": full}
+    level = readings.get("battery_level")
+    if _number(level):
+        usable = round(full * level * (100 - APP_HIDDEN_PCT) / 10000, 2)
+        values["battery_usable_kwh"] = usable
+        values["battery_remaining_kwh"] = round(usable + full * APP_HIDDEN_PCT / 100, 2)
+        home = readings.get("home_power")
+        if home and home > 0:
+            values["backup_hours"] = round(usable * 1000 / home, 2)
+    return values
 
 
 def _dicts(value: Any) -> list[dict[str, Any]]:
@@ -169,21 +242,76 @@ def _number(value: Any) -> bool:
 
 
 def wall_connectors(live: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """{DIN: {"power" (W), "state", "fault_state"}} from the site's live
-    status. The states are Tesla's own numbers, passed on as they are."""
+    """{DIN: {"power" (W), "state", "fault_state", "vin"}} from the site's
+    live status. The states are Tesla's own numbers, passed on as they are;
+    vin is the plugged-in vehicle's, "disconnected" without one, None when
+    the site doesn't report it."""
     found: dict[str, dict[str, Any]] = {}
     for item in _dicts((live or {}).get("wall_connectors")):
         din = str(item.get("din") or "")
         if not din:
             continue
+        vin = item.get("vin")
+        vehicle = vin if isinstance(vin, str) and vin else ("disconnected" if "vin" in item else None)
         power = item.get("wall_connector_power")
         state, fault = item.get("wall_connector_state"), item.get("wall_connector_fault_state")
         found[din] = {
             "power": round(float(power), 1) if _number(power) else None,
             "state": int(state) if _number(state) else None,
             "fault_state": int(fault) if _number(fault) else None,
+            "vin": vehicle,
         }
     return found
+
+
+# The energy history Tesla's cloud keeps (calendar_history, kind energy),
+# summed by aiopytedapi (SiteHistory.energy_totals, ENERGY_TOTAL_FIELDS). The
+# six lifetime counters and the seven flows carry the local sensors' keys, so
+# an entry without the gateway's counters (cloud only, or a signed connection
+# without the customer login) gets the same entities from the cloud. Grid
+# services and a generator are the cloud's alone; the generator's total is
+# renamed to the sensor's key.
+HISTORY_RENAMES = {"generator_energy_exported": "generator_energy_produced"}
+# The energy keys the cloud alone has (no gateway counter).
+CLOUD_ENERGY_EXTRAS = ("grid_services_energy_imported", "grid_services_energy_exported", "generator_energy_produced")
+# The periods read: today's totals, and the lifetime's (Tesla answers one
+# entry per year since the installation).
+HISTORY_PERIODS = ("day", "lifetime")
+
+
+def history_totals(history: Any) -> dict[str, float]:
+    """The energy keys of one history answer (kWh, 3 decimals); every key,
+    0.0 without an energy history or when no entry has its fields."""
+    totals = (history.energy_totals() if isinstance(history, tesla.SiteHistory) and history.kind == "energy"
+              else {})
+    return {HISTORY_RENAMES.get(key, key): round(totals.get(key, 0.0), 3) for key in tesla.ENERGY_TOTAL_FIELDS}
+
+
+def history_day(history: Any) -> date | None:
+    """The day a day history is for (its first entry's), None without one."""
+    return history.day if isinstance(history, tesla.SiteHistory) else None
+
+
+# The six lifetime counters the gateway has too, and the seven flows.
+ENERGY_KEYS = ("grid_energy_imported", "grid_energy_exported", "battery_energy_charged",
+               "battery_energy_discharged", "solar_energy_produced", "home_energy_consumed")
+FLOW_KEYS = ("solar_to_home", "solar_to_battery", "solar_to_grid", "battery_to_home", "battery_to_grid",
+             "grid_to_home", "grid_to_battery")
+
+
+def energy_history(history: dict[str, Any]) -> dict[str, Any]:
+    """What the cloud's history gives the readings: the six counters and the
+    cloud's own keys as "energy" (lifetime) and "energy_today", the flows,
+    and the day the today figures are for (None when Tesla gave no entry)."""
+    lifetime = history_totals(history.get("lifetime"))
+    today = history_totals(history.get("day"))
+    counters = (*ENERGY_KEYS, *CLOUD_ENERGY_EXTRAS)
+    return {
+        "energy": {key: lifetime[key] for key in counters},
+        "energy_today": {key: today[key] for key in counters},
+        "energy_day": history_day(history.get("day")),
+        "flows": {key: lifetime[key] for key in FLOW_KEYS},
+    }
 
 
 # Readings the site's live status can stand in for: ours -> Tesla's. The
@@ -268,7 +396,25 @@ def live_readings(live: dict[str, Any]) -> dict[str, float]:
     if full and remaining is not None:
         # Above the app's 0 %, as from the gateway.
         readings["battery_usable_kwh"] = round(max(0.0, remaining - full * APP_HIDDEN_PCT / 100), 2)
+    # The rest the live status has: grid services and generator power (W),
+    # whether the site can back up the house, and how long the usable energy
+    # lasts at the current load (the gateway's own estimate, locally).
+    for key in ("grid_services_power", "generator_power"):
+        if _number((live or {}).get(key)):
+            readings[key] = round(float(live[key]), 1)
+    if isinstance((live or {}).get("backup_capable"), bool):
+        readings["backup_capable"] = live["backup_capable"]
+    usable, home = readings.get("battery_usable_kwh"), readings.get("home_power")
+    if usable is not None and home and home > 0:
+        readings["backup_hours"] = round(usable * 1000 / home, 2)
     return readings
+
+
+def island_status(live: dict[str, Any]) -> str | None:
+    """Tesla's own word for the site's connection (on_grid,
+    off_grid_intentional, off_grid_unintentional), when the live status has it."""
+    island = (live or {}).get("island_status")
+    return island if isinstance(island, str) and island in GRID_ISLAND_STATES else None
 
 
 # How long a call from a worker thread waits for the Owner API: longer than
@@ -389,6 +535,15 @@ class OwnerBackup:
         """The site's tariff from the Owner API (Tesla's SITE_TARIFF), read fresh."""
         tariff = self._run(self._site.get_tariff(force=True))
         return tariff if isinstance(tariff, dict) and tariff else None
+
+    def get_energy_history(self, period: str) -> tesla.SiteHistory:
+        """Tesla's energy history for one period (read fresh: the coordinator
+        keeps its own cache)."""
+        return self._run(self._site.get_history("energy", period, force=True))
+
+    def relay_api(self) -> tuple[Any, int]:
+        """The Owner API client and the site, for the cloud relay."""
+        return self._site.api, int(self._site.site_id)
 
     # -- writes ----------------------------------------------------------
 

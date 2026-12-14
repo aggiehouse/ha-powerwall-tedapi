@@ -65,10 +65,13 @@ from .const import (
     CONF_CLOUD_BACKENDS,
     CONF_CLOUD_ONLY,
     CONF_CLOUD_READINGS,
+    CONF_CLOUD_RELAY,
     CONF_CONNECTION_MODE,
     CONF_CUSTOMER_LOGIN,
     CONF_CUSTOMER_PASSWORD,
     CONF_DIAGNOSTICS_GATEWAY,
+    CONF_DISPATCH_CLOUD,
+    CONF_DISPATCH_FALLBACK,
     CONF_DISPATCH_FLOOR_RESERVE,
     CONF_DISPATCH_GRID_CHARGING,
     CONF_DISPATCH_MAX_WATTS,
@@ -126,6 +129,10 @@ from .const import (
 from .privacy import scrub
 
 _LOGGER = logging.getLogger(__name__)
+
+# The options a new entry starts with (2.11.0): one device per Powerwall.
+# Entries from before keep their own setting (see async_migrate_entry).
+_NEW_ENTRY_OPTIONS = {CONF_UNIT_DEVICES: True}
 
 CONF_CALLBACK = "callback"
 CONF_CLOUD = "cloud_backup"
@@ -587,8 +594,10 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
     """Set up a Powerwall."""
 
     DOMAIN = DOMAIN
+    # 1.3 (2.11.0): one device per Powerwall is the default for new entries;
+    # entries from before keep their setting (async_migrate_entry).
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self) -> None:
         super().__init__()
@@ -1164,7 +1173,7 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
             data.update(self._account_data(self._site))
         if self._fleet is not None:
             data.update(self._fleet)
-        options = {CONF_CLOUD_BACKENDS: BACKEND_FLEET} if self._fleet is not None else {}
+        options = {**_NEW_ENTRY_OPTIONS, **({CONF_CLOUD_BACKENDS: BACKEND_FLEET} if self._fleet is not None else {})}
         return self.async_create_entry(title=f"Powerwall {self.unique_id} (cloud)", data=data, options=options)
 
     async def _async_finish(self) -> ConfigFlowResult:
@@ -1202,7 +1211,7 @@ class TedapiConfigFlow(TeslaLoginMixin, config_entry_oauth2_flow.AbstractOAuth2F
         data.setdefault(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         label = "v1r" if self._mode == MODE_V1R else "Wi-Fi"
         # A Fleet API sign-in made in setup is the cloud backup.
-        options = {CONF_CLOUD_BACKENDS: BACKEND_FLEET} if self._fleet is not None else {}
+        options = {**_NEW_ENTRY_OPTIONS, **({CONF_CLOUD_BACKENDS: BACKEND_FLEET} if self._fleet is not None else {})}
         return self.async_create_entry(title=f"Powerwall {self.unique_id} ({label})", data=data,
                                        options=options)
 
@@ -1546,10 +1555,17 @@ class TedapiOptionsFlow(TeslaLoginMixin, OptionsFlow):
         # Tesla tariff and cloud readings (cloud only): offered once a cloud
         # backup is set up. Without one, the section says how to set it up.
         cloud = cloud_choice(self.config_entry.data, opts) != CLOUD_NONE
+        # The cloud relay: a cloud-only entry that has a registered key.
+        relay = (cloud and self.config_entry.data.get(CONF_CONNECTION_MODE) == MODE_CLOUD
+                 and bool(self.config_entry.data.get(CONF_RSA_KEY_PATH)))
+        # Battery commands through Tesla's cloud: a signed entry with a cloud backup.
+        dispatch_cloud = (cloud and self.config_entry.data.get(CONF_CONNECTION_MODE) == MODE_V1R
+                          and bool(self.config_entry.data.get(CONF_RSA_KEY_PATH)))
         advanced: dict[Any, Any] = {
             **({vol.Required(CONF_TESLA_TARIFF, default=opts.get(CONF_TESLA_TARIFF, False)): bool,
                 vol.Required(CONF_CLOUD_READINGS, default=opts.get(CONF_CLOUD_READINGS, False)): bool}
                if cloud else {}),
+            **({vol.Required(CONF_CLOUD_RELAY, default=opts.get(CONF_CLOUD_RELAY, False)): bool} if relay else {}),
             vol.Required(CONF_DIAGNOSTICS_GATEWAY, default=opts.get(CONF_DIAGNOSTICS_GATEWAY, False)): bool,
         }
         return self.async_show_form(
@@ -1580,6 +1596,9 @@ class TedapiOptionsFlow(TeslaLoginMixin, OptionsFlow):
                             box(DISPATCH_STALE_MINUTES_MIN, DISPATCH_STALE_MINUTES_MAX, 1, "min"), vol.Coerce(int)),
                     vol.Required(CONF_DISPATCH_GRID_CHARGING, default=opts.get(
                         CONF_DISPATCH_GRID_CHARGING, False)): bool,
+                    vol.Required(CONF_DISPATCH_FALLBACK, default=opts.get(CONF_DISPATCH_FALLBACK, False)): bool,
+                    **({vol.Required(CONF_DISPATCH_CLOUD, default=opts.get(CONF_DISPATCH_CLOUD, False)): bool}
+                       if dispatch_cloud else {}),
                 }), {"collapsed": False}),
                 vol.Required("advanced" if cloud else "advanced_no_cloud"): section(
                     vol.Schema(advanced), {"collapsed": True}),

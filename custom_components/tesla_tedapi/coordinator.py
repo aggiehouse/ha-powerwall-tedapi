@@ -50,8 +50,19 @@ from .alerts import (
     summary,
 )
 from .battery_net import NetBatteryEnergy
-from .client import LocalPowerwall, local_kwargs
-from .cloud import CloudBackend, OwnerBackup, live_grid_status, live_readings, live_time, wall_connectors
+from .client import LocalPowerwall, RelayPowerwall, local_kwargs
+from .cloud import (
+    HISTORY_PERIODS,
+    CloudBackend,
+    OwnerBackup,
+    energy_history,
+    island_status,
+    live_grid_status,
+    live_readings,
+    live_time,
+    nameplate_readings,
+    wall_connectors,
+)
 from .const import (
     APP_HIDDEN_PCT,
     AUTH_FILE,
@@ -63,16 +74,20 @@ from .const import (
     CLOUD_CHECK_SECONDS,
     CLOUD_CHOICES,
     CLOUD_GRID_RETRY_SECONDS,
+    CLOUD_HISTORY_SECONDS,
     CLOUD_LIVE_SECONDS_FLEET,
     CLOUD_LIVE_SECONDS_OWNER,
+    CLOUD_RELAY_SECONDS,
     CLOUD_RESERVE_CAP,
     CLOUD_RETRY_SECONDS,
     CLOUD_VERIFY_SECONDS,
     CLOUD_VERIFY_TIMEOUT_SECONDS,
     CONF_CLOUD_READINGS,
+    CONF_CLOUD_RELAY,
     CONF_CONNECTION_MODE,
     CONF_CUSTOMER_LOGIN,
     CONF_CUSTOMER_PASSWORD,
+    CONF_DISPATCH_CLOUD,
     CONF_FLEET_PROVIDER,
     CONF_FLEET_SITE_ID,
     CONF_FULL_PASSWORD_LOGIN,
@@ -99,6 +114,7 @@ from .const import (
     EVENT_FIRMWARE_UPDATED,
     EVENT_GRID_OUTAGE,
     GATEWAY_NOT_GRANTED,
+    GATEWAY_REMOTE_ACCESS_DISABLED,
     KEY_REFUSED_POLLS,
     MIN_POWER_INTERVAL,
     MODE_CLOUD,
@@ -108,10 +124,14 @@ from .const import (
     PASSWORD_REFUSED_POLLS,
     PATH_CLOUD,
     PATH_NONE,
+    PATH_RELAY,
     PATH_SIGNED,
     PATH_WIFI_FALLBACK,
     PATH_WIFI_PASSWORD,
+    PROVIDER_TESLEMETRY,
     REAUTH_KEY_REFUSED,
+    REMOTE_SERVICE_SECONDS,
+    RESTORE_MAX_SECONDS,
     RESTORE_MIN_SECONDS,
     SOLAR_CURTAILMENT_KEY,
     TARIFF_PENDING_MAX,
@@ -123,7 +143,7 @@ from .const import (
     cloud_choice,
 )
 from .daily import DailyEnergy, GridCheck
-from .extras import GatewayExtras
+from .extras import GatewayExtras, remote_service
 from .firmware import FirmwareTracker, split_version
 from .fleet import FleetBackup, FleetTimeout, entry_api, provider_label
 from .flows import EnergyFlows
@@ -381,6 +401,9 @@ class WrongGateway(Exception):
 
 
 NOT_GRANTED_KEY = "battery_commands_not_granted"
+# Tesla's cloud couldn't pass a battery command to the gateway: Remote Service
+# Access is off in the Tesla app.
+REMOTE_SERVICE_KEY = "dispatch_cloud_remote_service"
 
 
 def _not_granted(err: Exception) -> bool:
@@ -752,6 +775,22 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.firmware_version: str | None = None
         # The firmware that refused battery commands from this key (#52).
         self.commands_refused: str | None = None
+        # Battery commands go through Tesla's cloud relay (option) while the
+        # firmware refuses them locally; the relay client is built on first
+        # use, through the backup named in _relay_backend.
+        self.dispatch_via_cloud = False
+        self._relay_pw: Any = None
+        self._relay_backend: str | None = None
+        # The local refusal behind a command that then went through the cloud,
+        # for the repair (executor -> event loop).
+        self._pending_refusal: HomeAssistantError | None = None
+        # Tesla's cloud refused to pass a command on: Remote Service Access
+        # is off in the Tesla app (repair).
+        self.remote_service_needed = False
+        # Remote Service Access as the gateway last reported it, read every
+        # REMOTE_SERVICE_SECONDS at most.
+        self._remote_service: dict[str, Any] | None = None
+        self._remote_service_at: float | None = None
         # The gateway's last answer to each kind of local command, for the
         # diagnostics download (see _note_command).
         self.command_results: dict[str, dict[str, Any]] = {}
@@ -783,12 +822,19 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # dispatch ends, also after a restart. Cleared when anyone else
         # changes the setting.
         self.grid_charging_by_dispatch = False
+        # The backup reserve to put back after a dispatch session that ran
+        # through the reserve (option, 2.11.0), also after a restart; None
+        # when there is nothing to put back.
+        self.reserve_by_dispatch: int | None = None
         # The last Grid charging value written from Home Assistant, and when
         # (monotonic): a reading can lag a write by a few seconds.
         self._grid_charging_written: tuple[bool, float] | None = None
         self.restores: dict[str, int] = dict.fromkeys(DROPPABLE_SETTINGS, 0)
         self.last_restored: dict[str, datetime | None] = dict.fromkeys(DROPPABLE_SETTINGS)
         self._restore_at: dict[str, float] = {}
+        # How long to wait before the next restore of each setting: the
+        # minimum, doubled after each failed restore (2.11.0).
+        self._restore_wait: dict[str, float] = {}
         # Cloud writes waiting to show up in the readings, by setting.
         self.cloud_writes: dict[str, CloudWrite] = {}
         self.outages = OutageTracker()
@@ -853,6 +899,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # cloud's Storm Watch flag last seen.
         self._backup_event: dict[str, Any] | None = None
         self._storm_active: bool | None = None
+        # The last energy totals from the cloud's history (cloud_energy).
+        self._cloud_energy_last: dict[str, Any] | None = None
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         # Network status, site limits, calibration delay and registered keys
         # (aiopytedapi, async).
@@ -871,16 +919,25 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @staticmethod
     def _full_seconds(entry: TedapiConfigEntry) -> float:
-        """The polling interval: how often everything is read."""
-        return float(entry.options.get(CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)))
+        """The polling interval: how often everything is read. Through the
+        cloud relay at least CLOUD_RELAY_SECONDS: each read is several
+        requests through Tesla."""
+        seconds = float(entry.options.get(CONF_SCAN_INTERVAL,
+                                          entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)))
+        return max(seconds, CLOUD_RELAY_SECONDS) if TedapiCoordinator._relay_entry(entry) else seconds
+
+    @staticmethod
+    def _relay_entry(entry: TedapiConfigEntry) -> bool:
+        return (entry.data.get(CONF_CONNECTION_MODE) == MODE_CLOUD and bool(entry.data.get(CONF_RSA_KEY_PATH))
+                and bool(entry.options.get(CONF_CLOUD_RELAY)))
 
     @staticmethod
     def _scan_interval(entry: TedapiConfigEntry) -> timedelta:
         """How often the gateway is polled: the fast interval for power when
         one is set and it is shorter than the polling interval, else the
-        polling interval."""
+        polling interval. No fast polls through the cloud relay."""
         full = TedapiCoordinator._full_seconds(entry)
-        fast = entry.options.get(CONF_POWER_INTERVAL) or 0
+        fast = 0 if TedapiCoordinator._relay_entry(entry) else entry.options.get(CONF_POWER_INTERVAL) or 0
         fast = max(MIN_POWER_INTERVAL, float(fast)) if fast and fast > 0 else 0
         return timedelta(seconds=fast if 0 < fast < full else full)
 
@@ -923,17 +980,23 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for name in CLOUD_CHOICES.get(cloud_choice(data, entry.options), ()):
             if name == BACKEND_OWNER and self._owners_email:
                 backends.append(CloudBackend(name, self._init_cloud, server=lambda: tesla_cloud.OWNER_API,
-                                             extras_seconds=OWNER_EXTRAS_SECONDS))
+                                             extras_seconds=OWNER_EXTRAS_SECONDS, hass=hass))
             elif name == BACKEND_FLEET:
                 api = entry_api(hass, entry)
                 if api is None:
                     self.fleet_signin_needed = True
                     continue
                 fleet = FleetBackup(hass, api, int(data[CONF_FLEET_SITE_ID]))
+                provider = data.get(CONF_FLEET_PROVIDER)
+                # Teslemetry's plan allows a read a minute; calls on the
+                # user's own Tesla Fleet app are billed, so it reads like
+                # the Owner API, every 5 minutes.
+                live_seconds = CLOUD_LIVE_SECONDS_FLEET if provider == PROVIDER_TESLEMETRY else CLOUD_LIVE_SECONDS_OWNER
                 backends.append(CloudBackend(
                     name, lambda fleet=fleet: fleet, writable=lambda fleet=fleet: fleet.can_write,
                     server=lambda api=api: api.server,
-                    extras_seconds=OWNER_EXTRAS_SECONDS, display=provider_label(data.get(CONF_FLEET_PROVIDER))))
+                    extras_seconds=OWNER_EXTRAS_SECONDS, live_seconds=live_seconds,
+                    display=provider_label(provider), hass=hass))
         return backends
 
     def backend(self, name: str) -> CloudBackend | None:
@@ -961,11 +1024,40 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self._conn_mode == MODE_V1R
 
     @property
+    def dispatch_cloud(self) -> bool:
+        """Battery commands the firmware refuses from the key go through
+        Tesla's cloud relay instead (option): the signed connection, with a
+        cloud backup to carry them."""
+        return (self.dispatch_supported and bool(self._rsa_key_path) and bool(self.backends)
+                and bool(self.config_entry.options.get(CONF_DISPATCH_CLOUD)))
+
+    @property
     def counters_supported(self) -> bool:
         """Whether the gateway's lifetime energy counters can be read: they
         come from its classic API, which needs the customer login. Never
         through the cloud."""
         return self.customer_login and not self.cloud_only
+
+    @property
+    def relay(self) -> bool:
+        """Cloud only with a registered key and the cloud relay option: the
+        gateway itself is read through Tesla's cloud (read-only), so the
+        entry has the gateway's own entities."""
+        return (self.cloud_only and bool(self._rsa_key_path) and bool(self.backends)
+                and bool(self.config_entry.options.get(CONF_CLOUD_RELAY)))
+
+    @property
+    def gateway_readings(self) -> bool:
+        """Whether the gateway's own readings arrive (locally or through the
+        relay): the entities made from them are created."""
+        return not self.cloud_only or self.relay
+
+    @property
+    def cloud_energy(self) -> bool:
+        """Whether the energy counters come from Tesla's cloud history
+        instead: no gateway counters (cloud only, or a signed connection
+        without the customer login), and a cloud backup to read them from."""
+        return bool(self.backends) and not self.counters_supported
 
     # ------------------------------------------------------------------
     # Clients (executor)
@@ -977,6 +1069,17 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return min(5, max(1, int(self._scan_interval(self.config_entry).total_seconds()) - 1))
 
     def _init_powerwall(self):
+        if self.relay:
+            # The gateway through Tesla's cloud, with the first cloud backup
+            # that works; the key is this entry's, the DIN the entry's own.
+            backend = next((b for b in self.backends if not b.failing), None)
+            if backend is None:
+                raise HomeAssistantError("no cloud backup for the cloud relay")
+            api, site_id = backend.get_client().relay_api()
+            pw = RelayPowerwall(self.hass, api=api, site_id=site_id, rsa_key_path=self._rsa_key_path,
+                                din=self.din or "", cache_seconds=self._cache_seconds())
+            _LOGGER.debug("Cloud relay client through %s", backend.label)
+            return pw
         pw = LocalPowerwall(self.hass, **local_kwargs(
             self._conn_mode, self._host, self._gw_pwd, self._rsa_key_path,
             full_login=self._full_login, wifi_host=self._wifi_host, customer_pwd=self._customer_pwd,
@@ -1013,7 +1116,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         readings laid over the last full read."""
         if not self._full_due():
             return {**(self._full or {}), **self._fetch_live_or_hold(self._pw), "full_read": False}
-        data = self._fetch_full()
+        # Through the relay nothing is written back (it refuses commands).
+        data = {**self._fetch_full(readonly=self.relay), "relay": self.relay}
         self._full, self._full_at = dict(data), time.monotonic()
         self._last_live = {key: data.get(key) for key in LIVE_KEYS}
         return data
@@ -1129,6 +1233,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "tedapi_mode": getattr(pw, "tedapi_mode", None),
             "lan_failed": _lan_failed(pw),
             "backup_event": self._read_backup_event(pw),
+            "remote_service": self._read_remote_service(pw),
             **self._fetch_extras(pw, vitals, aggregates, grid_status),
             "local_ok": True,
             **{key: control.get(key) for key in CONTROL_KEYS},
@@ -1138,8 +1243,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Experimental: a site_info flag the gateway keeps only while it is on.
             "solar_curtailment": bool(site_info.get(SOLAR_CURTAILMENT_KEY)) if site_info is not None else None,
             # Import and export limits, from the same config read.
-            "site_limits": SiteLimits.from_config({"site_info": site_info}).to_dict() if site_info is not None
-            else None,
+            "site_limits": SiteLimits.from_site_info(site_info).to_dict() if site_info is not None else None,
         }
 
     @staticmethod
@@ -1271,8 +1375,9 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         control[key] = wanted
         name = key.replace("_", " ")
         last = self._restore_at.get(key)
+        wait = self._restore_wait.get(key, RESTORE_MIN_SECONDS)
         if (self.restore_settings and self._conn_mode == MODE_V1R
-                and (last is None or time.monotonic() - last >= RESTORE_MIN_SECONDS)):
+                and (last is None or time.monotonic() - last >= wait)):
             self._restore_at[key] = time.monotonic()
             setter = pw.set_grid_export if key == "grid_export" else pw.set_grid_charging
             try:
@@ -1283,11 +1388,19 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if ok:
                 self.restores[key] += 1
                 self.last_restored[key] = dt_util.utcnow()
+                self._restore_wait[key] = RESTORE_MIN_SECONDS
                 # Normal: the gateway drops these about hourly. Only a failed
                 # restore is worth a warning.
                 _LOGGER.info("The Powerwall dropped its %s setting; restored it to %s", name, wanted)
                 return False
-            _LOGGER.warning("The Powerwall dropped its %s setting; restoring %s failed", name, wanted)
+            # A gateway that refuses the write (firmware that no longer takes
+            # it from this key, say) isn't asked again every two minutes: the
+            # wait doubles each time, up to an hour. The warning once per
+            # streak; the retries at info level.
+            self._restore_wait[key] = min(wait * 2, RESTORE_MAX_SECONDS)
+            log = _LOGGER.warning if wait == RESTORE_MIN_SECONDS else _LOGGER.info
+            log("The Powerwall dropped its %s setting; restoring %s failed, next try in %d minutes",
+                name, wanted, self._restore_wait[key] // 60)
         return True
 
     def _take_energy(self, key: str, value: Any) -> None:
@@ -1776,6 +1889,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.debug("%s Storm Watch read failed: %s", backend.label, err)
                     values = {}
+                if values:
+                    values["updated"] = dt_util.utcnow().isoformat()
                 backend.extras = (now, values)
             if any(v is not None for v in values.values()):
                 return {**values, "backend": backend.name}
@@ -1879,8 +1994,51 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.hass.async_add_executor_job(self._max_backup, minutes)
         await self.async_refresh()
 
+    def _command_relay(self) -> Any:
+        """The gateway through Tesla's cloud relay with commands allowed, for
+        a battery command the firmware refuses locally. Built once, through
+        the Owner API when it's signed in (its requests are free), else the
+        first cloud backup that works."""
+        backends = sorted((b for b in self.backends if not b.failing), key=lambda b: b.name != BACKEND_OWNER)
+        if not backends:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_cloud_no_backup")
+        backend = backends[0]
+        if self._relay_pw is None or self._relay_backend != backend.name:
+            api, site_id = backend.get_client().relay_api()
+            self._relay_pw = RelayPowerwall(self.hass, api=api, site_id=site_id, rsa_key_path=self._rsa_key_path,
+                                            din=self.din or "", allow_commands=True)
+            self._relay_backend = backend.name
+            _LOGGER.debug("Cloud relay for battery commands through %s", backend.label)
+        return self._relay_pw
+
+    def _send_cloud(self, kind: str, refusal: GatewayRejectedError, call: Callable[[Any], Any]) -> dict:
+        """A battery command the firmware refused locally (#52), sent again
+        through Tesla's cloud relay with the same key (option): the gateway
+        takes it from Tesla while Remote Service Access is on in the Tesla
+        app. The local refusal still counts (async_send_* keeps the repair)."""
+        self._pending_refusal = self._not_granted_error(refusal)
+        try:
+            result = call(self._command_relay())
+        except HomeAssistantError:
+            raise
+        except Exception as err:  # noqa: BLE001
+            self._note_command(f"{kind}_cloud", err)
+            if isinstance(err, GatewayRejectedError) and err.code == GATEWAY_REMOTE_ACCESS_DISABLED:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key=REMOTE_SERVICE_KEY,
+                                         translation_placeholders={"reason": scrub(err.message)}) from err
+            _LOGGER.warning("Battery %s through Tesla's cloud failed (%s: %s)", kind, type(err).__name__, scrub(err))
+            reason = f"{type(err).__name__}: {scrub(err)}"
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_cloud_failed",
+                                     translation_placeholders={"reason": reason}) from err
+        self._note_command(f"{kind}_cloud", ok=bool(result))
+        if not result:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_cloud_failed",
+                                     translation_placeholders={"reason": "no acknowledgement from the gateway"})
+        return {**result, "via": "cloud"} if isinstance(result, dict) else {"accepted": True, "via": "cloud"}
+
     def _send_dispatch(self, power_watts: float, duration_seconds: int) -> dict:
-        """One timed battery setpoint over signed v1r (no cloud equivalent)."""
+        """One timed battery setpoint over signed v1r; through Tesla's cloud
+        relay when the firmware refuses it locally and the option is on."""
         pw = self._pw
         if pw is None or getattr(pw, "tedapi_mode", None) != "v1r":
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="dispatch_needs_v1r")
@@ -1892,6 +2050,9 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:  # noqa: BLE001
             if _not_granted(err):
                 self._note_command("dispatch", err)
+                if self.dispatch_cloud:
+                    return self._send_cloud("dispatch", err,
+                                            lambda relay: relay.dispatch_battery_power(power_watts, duration_seconds))
                 raise self._not_granted_error(err) from err
             # The gateway refused it, or didn't answer (it dropped the
             # connection, say): one kind of error for callers, with the
@@ -1914,6 +2075,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:  # noqa: BLE001
             if _not_granted(err):
                 self._note_command("resume", err)
+                if self.dispatch_cloud:
+                    return self._send_cloud("resume", err, lambda relay: relay.resume_battery_operation())
                 raise self._not_granted_error(err) from err
             result = self._command_error("Battery resume", err, "resume")
         else:
@@ -1931,19 +2094,94 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             result = await self.hass.async_add_executor_job(self._send_dispatch, power_watts, duration_seconds)
         except HomeAssistantError as err:
-            self._commands_refused(err, "battery dispatch")
+            self._command_failed(err, "battery dispatch")
             raise
-        self._commands_allowed("accepted again")
+        self._command_went(result, "battery dispatch")
         return result
 
     async def async_send_resume(self) -> dict:
         try:
             result = await self.hass.async_add_executor_job(self._send_resume)
         except HomeAssistantError as err:
-            self._commands_refused(err, "battery resume")
+            self._command_failed(err, "battery resume")
             raise
-        self._commands_allowed("accepted again")
+        self._command_went(result, "battery resume")
         return result
+
+    @callback
+    def _command_failed(self, err: HomeAssistantError, command: str) -> None:
+        """The repairs after a refused battery command: the firmware's local
+        refusal (also behind a failed cloud try), and Tesla's cloud not
+        passing it on while Remote Service Access is off."""
+        refusal, self._pending_refusal = self._pending_refusal, None
+        self._commands_refused(refusal or err, command)
+        self._remote_service_refused(err)
+
+    @callback
+    def _command_went(self, result: dict, command: str) -> None:
+        """After an accepted battery command: locally, the firmware allows
+        them (again); through Tesla's cloud, the local refusal stands."""
+        refusal, self._pending_refusal = self._pending_refusal, None
+        if result.get("via") != "cloud":
+            self.dispatch_via_cloud = False
+            self._commands_allowed("accepted again")
+            return
+        if refusal is not None:
+            self._commands_refused(refusal, command)
+        if not self.dispatch_via_cloud:
+            _LOGGER.warning("Battery commands go through Tesla's cloud (%s) while the firmware refuses them "
+                            "from this key", self._relay_backend)
+        self.dispatch_via_cloud = True
+        self._remote_service_ok()
+
+    @property
+    def _remote_service_issue_id(self) -> str:
+        return f"remote_service_needed_{self.config_entry.entry_id}"
+
+    @callback
+    def _remote_service_refused(self, err: HomeAssistantError) -> None:
+        """Tesla's cloud couldn't pass the command to the gateway: Remote
+        Service Access is off in the Tesla app (repair, until a command
+        goes through or the gateway reports it on)."""
+        if err.translation_key != REMOTE_SERVICE_KEY:
+            return
+        if not self.remote_service_needed:
+            _LOGGER.warning("Tesla's cloud can't pass battery commands to the Powerwall: turn on Remote Service "
+                            "Access in the Tesla app (Settings → Manage Access)")
+        self.remote_service_needed = True
+        ir.async_create_issue(self.hass, DOMAIN, self._remote_service_issue_id, is_fixable=False,
+                              severity=ir.IssueSeverity.WARNING, translation_key="remote_service_needed")
+
+    @callback
+    def _remote_service_ok(self) -> None:
+        if not self.remote_service_needed:
+            return
+        self.remote_service_needed = False
+        ir.async_delete_issue(self.hass, DOMAIN, self._remote_service_issue_id)
+
+    @callback
+    def _track_remote_service(self, data: dict[str, Any]) -> None:
+        grant = data.get("remote_service")
+        if isinstance(grant, dict) and grant.get("enabled"):
+            self._remote_service_ok()
+
+    def _read_remote_service(self, pw: Any) -> dict[str, Any] | None:
+        """Remote Service Access (Tesla app → Settings → Manage Access) as the
+        gateway reports it in its status: whether Tesla's cloud may send it
+        commands, and until when. Read every REMOTE_SERVICE_SECONDS at most
+        over the signed connection; the last answer is kept between reads."""
+        if getattr(pw, "tedapi_mode", None) != MODE_V1R:
+            return None
+        now = time.monotonic()
+        if self._remote_service_at is not None and now - self._remote_service_at < REMOTE_SERVICE_SECONDS:
+            return self._remote_service
+        try:
+            self._remote_service = remote_service(pw.get_device_controller())
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Remote Service Access not read: %s", scrub(err))
+            return self._remote_service
+        self._remote_service_at = now
+        return self._remote_service
 
     @property
     def _commands_issue_id(self) -> str:
@@ -1966,6 +2204,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                               translation_placeholders={"firmware": firmware})
 
     def _commands_allowed(self, why: str) -> None:
+        self.dispatch_via_cloud = False
         if self.commands_refused is None:
             return
         self.commands_refused = None
@@ -1976,9 +2215,22 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.hass.async_add_executor_job(self._set_mode, mode)
         await self.async_request_refresh()
 
-    async def async_set_reserve(self, reserve: float) -> None:
+    async def async_set_reserve(self, reserve: float, *, by_dispatch: bool = False) -> None:
+        """by_dispatch: a dispatch session's fallback through the reserve
+        (2.11.0) writes it; any other write makes it the user's setting, so
+        the session no longer puts the earlier value back."""
+        if not by_dispatch and self.reserve_by_dispatch is not None:
+            self.set_reserve_by_dispatch(None)
         await self.hass.async_add_executor_job(self._set_reserve, reserve)
         await self.async_request_refresh()
+
+    @callback
+    def set_reserve_by_dispatch(self, before: int | None) -> None:
+        """The backup reserve a dispatch session's fallback is to put back
+        (None: nothing to put back). Saved: a restart puts it back too."""
+        if self.reserve_by_dispatch != before:
+            self.reserve_by_dispatch = before
+            self._store.async_delay_save(self._state_to_save, 1)
 
     async def async_set_grid_charging(self, enabled: bool, *, by_dispatch: bool = False) -> None:
         if not by_dispatch and self.grid_charging_by_dispatch:
@@ -2017,6 +2269,9 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.wanted["grid_export"] = stored.get("export_wanted")
         self.wanted["grid_charging"] = stored.get("grid_charging_wanted")
         self.grid_charging_by_dispatch = stored.get("grid_charging_by_dispatch") is True
+        before = stored.get("reserve_by_dispatch")
+        self.reserve_by_dispatch = (int(before) if isinstance(before, (int, float)) and not isinstance(before, bool)
+                                    else None)
         self.alerts.restore(stored.get("alerts") or {})
         self.calibration.restore(stored.get("calibration") or {})
         self.outages.restore(stored.get("outages") or {})
@@ -2053,6 +2308,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {"export_wanted": self.wanted["grid_export"],
                 "grid_charging_wanted": self.wanted["grid_charging"],
                 "grid_charging_by_dispatch": self.grid_charging_by_dispatch,
+                "reserve_by_dispatch": self.reserve_by_dispatch,
                 "alerts": self.alerts.as_dict(),
                 "calibration": self.calibration.as_dict(),
                 "outages": self.outages.as_dict(),
@@ -2185,7 +2441,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_poll(self) -> dict[str, Any]:
         try:
-            data = await (self._async_read_cloud() if self.cloud_only else self._async_read_local())
+            data = await (self._async_read_local() if self.gateway_readings else self._async_read_cloud())
         except Exception as err:
             self._pw = None
             self._full_at = None
@@ -2219,6 +2475,15 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 backend.check_at = time.monotonic()
             await self.hass.async_add_executor_job(self._check_cloud, due)
         data["cloud_extras"] = await self.hass.async_add_executor_job(self._cloud_extras) if self.backends else {}
+        data["extras_updated"] = data["cloud_extras"].get("updated")
+        if self.cloud_only and not data.get("local_ok"):
+            # Without the gateway, the site info's firmware version is the
+            # one shown (the device page, the Firmware version sensor).
+            version = data["cloud_extras"].get("firmware_version")
+            if version:
+                self.firmware_version = version
+            if self.firmware_version:
+                data["firmware_version"], data["firmware_source"] = self.firmware_version, "cloud"
         storm = data["cloud_extras"].get("storm_active")
         if storm is not None:
             # Storm Watch started or ended: read the gateway's backup events
@@ -2229,6 +2494,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._backup_events = (float("-inf"), self._backup_events[1])
             self._storm_active = storm
         await self._async_cloud_live(data)
+        await self._async_cloud_energy(data)
         now = time.monotonic()
         check_due = self._tariff_check_at is not None and now >= self._tariff_check_at
         if self.tariff_enabled and (check_due or self._tariff_at is None or now - self._tariff_at >= TARIFF_SECONDS):
@@ -2248,6 +2514,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._track_flows(data)
         self._track_wear(data)
         self._track_firmware(data)
+        self._track_remote_service(data)
         self._check_cloud_writes(data)
         self._sync_cloud_issue()
         for key in DROPPABLE_SETTINGS:
@@ -2276,7 +2543,13 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data["registered_keys"] = extras.keys
         data["calibration_delay"] = extras.calibration
         if data.get("site_limits") is None:
-            data["site_limits"] = extras.site_limits
+            if self.cloud_only:
+                # The site info has the limits too (read-only there).
+                data["site_limits"] = (data.get("cloud_extras") or {}).get("site_limits")
+                if data["site_limits"] is not None:
+                    data["site_limits_source"] = "cloud"
+            else:
+                data["site_limits"] = extras.site_limits
 
     def _extras_command(self) -> GatewayExtras:
         if not self.extras.signed_supported:
@@ -2349,8 +2622,18 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if grid is not None:
             # Keep the gateway's grid_status for outage tracking and controls.
             data["cloud_grid_status"], data["cloud_grid_updated"] = grid
+            # Tesla's word for it: an outage or "Go off-grid" (the gateway
+            # doesn't say which).
+            data["island_status"] = island_status(live)
         if stand_in:
             readings = live_readings(live)
+            if readings and self.cloud_only and "battery_full_kwh" not in readings:
+                # No capacity figures from Tesla for this site: the rated
+                # capacity stands in, with the level for the rest.
+                estimate = nameplate_readings(readings, (data.get("cloud_extras") or {}).get("nameplate_energy_wh"))
+                if estimate:
+                    readings.update(estimate)
+                    data["capacity_source"] = "nameplate"
             if readings:
                 data.update(readings)
                 data["readings_source"] = "cloud"
@@ -2372,7 +2655,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if backend.failing:
                 continue
             now = time.monotonic()
-            seconds = CLOUD_LIVE_SECONDS_OWNER if backend.name == BACKEND_OWNER else CLOUD_LIVE_SECONDS_FLEET
+            seconds = backend.live_seconds
             # Read only for the grid state, and its last sample had none.
             keep = max(seconds, CLOUD_GRID_RETRY_SECONDS) if live and backend.live_no_grid else seconds
             if backend.live is not None and now - backend.live[0] < keep:
@@ -2399,12 +2682,62 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return live, read_at, grid
         return live, read_at, None
 
+    async def _async_cloud_energy(self, data: dict[str, Any]) -> None:
+        """Without the gateway's counters: the lifetime and today's energy
+        from Tesla's cloud history, and in cloud only the flows too (a local
+        connection attributes them from its own readings). The last totals
+        stay while the cloud doesn't answer, as the counters' do."""
+        if not self.cloud_energy:
+            return
+        history = await self.hass.async_add_executor_job(self._cloud_history)
+        if history:
+            totals = energy_history(history)
+            self._cloud_energy_last = {**totals, "energy_updated": history["read_at"],
+                                       "energy_backend": history["backend"]}
+        last = self._cloud_energy_last
+        if last is None:
+            return
+        data["energy"], data["energy_today"] = dict(last["energy"]), dict(last["energy_today"])
+        data["energy_day"] = last["energy_day"] or dt_util.now().date()
+        data["energy_source"] = "cloud"
+        data["energy_updated"], data["energy_backend"] = last["energy_updated"], last["energy_backend"]
+        if self.cloud_only:
+            data["flows"] = dict(last["flows"])
+
+    def _cloud_history(self) -> dict[str, Any] | None:
+        """Today's and the lifetime energy history from the first backup (in
+        order) that gives them, read at most every CLOUD_HISTORY_SECONDS;
+        None when none does."""
+        for backend in self.backends:
+            if backend.failing:
+                continue
+            now = time.monotonic()
+            if backend.history is not None and now - backend.history[0] < CLOUD_HISTORY_SECONDS:
+                series = backend.history[1]
+            else:
+                series = {}
+                try:
+                    client = backend.get_client()
+                    series = {period: client.get_energy_history(period) for period in HISTORY_PERIODS}
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("%s energy history read failed: %s", backend.label, err)
+                backend.history = (now, series)
+            if any(getattr(series.get(period), "series", None) for period in HISTORY_PERIODS):
+                return {**series, "backend": backend.name, "read_at": dt_util.utcnow().isoformat()}
+        return None
+
     def _track_flows(self, data: dict[str, Any]) -> None:
-        """Energy flows from the gateway's power readings (never the cloud's)."""
+        """Energy flows from the gateway's power readings (never the cloud's
+        readings; in cloud only the cloud's history gives them instead)."""
+        if self.cloud_only:
+            self.flows.pause()
+            return
         if data.get("local_ok"):
             # The lifetime counters on full reads only: fast polls carry the
-            # last full read's.
-            counters = data.get("energy") if data.get("full_read", True) else None
+            # last full read's. The cloud's counters fill no gap: they aren't
+            # read together with the readings.
+            counters = (data.get("energy") if data.get("full_read", True)
+                        and data.get("energy_source") != "cloud" else None)
             filled = self.flows.update(dt_util.utcnow(), data.get("solar_power"), data.get("battery_power"),
                                        data.get("grid_power"), data.get("home_power"), counters=counters)
             if filled > 0:
@@ -2471,9 +2804,14 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data["outages"] = self.outages.summary(now)
 
     def _track_daily(self, data: dict[str, Any]) -> None:
-        """Today's energy from the lifetime counters (gateway readings only)."""
+        """Today's energy from the lifetime counters (gateway readings only;
+        the cloud's history brings its own today figures)."""
         energy = data.get("energy") or {}
         now = dt_util.utcnow()
+        if data.get("energy_source") == "cloud":
+            data["battery_net"] = self.battery_net.summary()
+            data["grid_check"] = self.grid_check.summary()
+            return
         if data.get("local_ok") and energy:
             data["energy_today"] = self.daily.update(energy, now)
             if data.get("full_read", True):  # fast polls carry the last counters
@@ -2724,6 +3062,8 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _connection_path(self, data: dict[str, Any]) -> str:
         if not data.get("local_ok"):
             return PATH_CLOUD
+        if data.get("relay"):
+            return PATH_RELAY
         if data.get("readonly") or self._conn_mode != MODE_V1R:
             return PATH_WIFI_PASSWORD
         return PATH_WIFI_FALLBACK if data.get("lan_failed") else PATH_SIGNED
@@ -2800,7 +3140,7 @@ class TedapiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.customer_login:
                 checks["password_set"] = bool(self._gw_pwd)
             checks["signed_connection"] = data.get("tedapi_mode") == "v1r" or not data.get("local_ok")
-        if not self.cloud_only:
+        if self.gateway_readings:
             checks["gateway_reachable"] = bool(data.get("local_ok"))
         if self.counters_supported:
             checks["energy_counters"] = any(v is not None for v in (data.get("energy") or {}).values()) \

@@ -24,7 +24,7 @@ Local monitoring and control of a Tesla Powerwall from Home Assistant, through t
 - **Knows when something is wrong:** Tesla's alert codes in plain language, a **Problem** sensor, repairs, grid outage history and firmware update notices.
 - **Gateway network and site limits:** network connection and signal, site import and export limits (to read and to set), registered keys, and battery calibration delays.
 - **Keeps working when it can't reach the gateway:** an optional Tesla cloud backup (your Tesla account, Tesla Fleet or Teslemetry) keeps the settings usable, and can also show power, battery level, energy remaining and the grid status. Or none at all: with **Local only**, nothing the integration does reaches Tesla's servers.
-- **Cloud only, when there's no way to the gateway:** readings and settings through a Tesla sign-in alone, and a local connection can be added later without losing entities.
+- **Cloud only, when there's no way to the gateway:** readings, energy (kWh) and settings through a Tesla sign-in alone, and a local connection can be added later without losing entities. With a registered key, the gateway itself can be read through Tesla's cloud: alerts, battery packs, firmware and the rest, read-only.
 - **More from the cloud backup:** Wall Connector power and state, and Tesla's tariff as buy and sell price sensors and calendars.
 - **Optional MQTT:** readings, settings, status and events on your MQTT broker, and optional commands, for tools outside Home Assistant ([topics](https://github.com/cnapagoda/ha-powerwall-tedapi/blob/main/docs/mqtt.md)).
 - **A setup wizard:** it finds the Powerwall on your network and registers the access key for you. No command line. It also handles a gateway that refuses its customer login.
@@ -78,16 +78,25 @@ The signed and Wi-Fi password connections use the gateway's local interface (TED
 
 | | Signed (v1r), recommended | Wi-Fi password | Cloud only |
 |---|---|---|---|
-| Readings | ✅ local | ✅ local | ☁️ power, battery level and grid status, every 1 to 5 minutes |
+| Readings | ✅ local | ✅ local | ☁️ power, battery level, grid status and energy (kWh), every 1 to 5 minutes |
 | Change mode, reserve, grid charging, export | ✅ local (cloud backup if set up) | ☁️ only through a cloud backup | ☁️ |
-| Battery dispatch, max backup, go off-grid | ✅ | ❌ | ❌ |
-| Energy counters, alerts, battery packs | ✅ | ✅ | ❌ |
+| Battery dispatch, max backup, go off-grid | ✅ (dispatch also through Tesla's cloud, option, where firmware 27.2.0 refuses it locally) | ❌ | ❌ |
+| Energy counters, alerts, battery packs | ✅ | ✅ | ☁️ energy from Tesla's history; alerts and packs only with a registered key, read through Tesla's cloud |
 | Reaches the Powerwall at | Its home-network address, or its Wi-Fi | Its Wi-Fi only (Home Assistant must join `TeslaPW_…`) | Tesla's cloud |
 | Needs | The gateway password, and a key the wizard registers once with **one** Tesla sign-in: your Tesla account, Teslemetry or Tesla Fleet | The gateway password. No Tesla sign-in | A Tesla sign-in, which is kept |
 
 A gateway that refuses its customer login can still use the signed connection, on the key alone and without the gateway's energy counters: see [Which password?](https://github.com/cnapagoda/ha-powerwall-tedapi/blob/main/docs/setup.md#which-password)
 
-Which sign-in to use: see [Setup](https://github.com/cnapagoda/ha-powerwall-tedapi/blob/main/docs/setup.md#which-connection-and-which-sign-in).
+By situation:
+
+| Your situation | Use |
+|---|---|
+| The Powerwall is on your home network and you have the gateway password | **Signed.** Most people |
+| No way to the Powerwall: another building or network, Home Assistant hosted elsewhere, or no gateway password | **Cloud only.** Add a local connection later with *Reconfigure* if that changes |
+| You use Teslemetry and want kWh and the settings without touching the gateway | **Cloud only** with your Teslemetry token (readings every minute), or **Signed** with the same token for local control |
+| Nothing may reach Tesla's servers | **Signed**, then remove the sign-in at the end (local only), or **Wi-Fi password** |
+
+The full table, with the sign-in to use for each: [Which setup fits me?](https://github.com/cnapagoda/ha-powerwall-tedapi/blob/main/docs/setup.md#which-setup-fits-me)
 
 ## Getting help
 
@@ -102,6 +111,7 @@ Which sign-in to use: see [Setup](https://github.com/cnapagoda/ha-powerwall-teda
 - [aiopytedapi](https://github.com/cnapagoda/aiopytedapi): the async TEDAPI and Tesla Owner API client this integration uses.
 - [Tesla-API](https://github.com/Matthew1471/Tesla-API) research by Matthew1471 into the gateway's battery dispatch fields.
 - [BJReplay](https://github.com/BJReplay) for testing on a Powerwall 2 with a Backup Gateway 1: setup, readings, settings, battery dispatch, max backup and going off-grid over the signed connection, and for the calibration alert blueprint idea.
+- [Teslemetry](https://github.com/Teslemetry) for finding that Powerwall 3 firmware 27.2.0 still takes battery dispatch through Tesla's cloud while Remote Service Access is on, and [Ed Hull](https://github.com/edhull) for bringing it to [#52](https://github.com/cnapagoda/ha-powerwall-tedapi/issues/52): the cloud path for refused battery commands follows from that.
 
 ## Contributing
 
