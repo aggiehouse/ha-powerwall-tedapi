@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.12.0
 
-- **Don't warn when a follower Powerwall 3 is missing** (**Configure → Settings → Alerts**, off by default): stops the repair *A Powerwall 3 is missing from the readings*. Turning it on removes an existing repair straight away, including while the gateway can't be reached. A cloud-only entry never shows that repair, because it has no local reading that would clear it.
+- **Don't warn when a follower Powerwall 3 is missing** (#61; **Configure → Settings → Alerts**, off by default): stops the repair *A Powerwall 3 is missing from the readings*. Turning it on removes an existing repair straight away, including while the gateway can't be reached. A cloud-only entry never shows that repair, because it has no local reading that would clear it. Thanks [@samsonusmc](https://github.com/samsonusmc).
+- **Ignoring *A Powerwall 3 is missing from the readings* sticks** (#59): the repair came back after a reload, and after a reading where the gateway's vitals failed. It's now kept through a reload, a failed read leaves it as it is, and it's removed only when the followers are back or the entry is deleted. Thanks [@samsonusmc](https://github.com/samsonusmc).
 
 ## 2.11.0
 
