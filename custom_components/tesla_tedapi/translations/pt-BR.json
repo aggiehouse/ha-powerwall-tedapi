@@ -517,6 +517,12 @@
       },
       "cellular_internet": {
         "name": "Internet por celular"
+      },
+      "unit_pack_alert_problem": {
+        "name": "Problema"
+      },
+      "pack_alert_problem": {
+        "name": "{pack} Problema"
       }
     },
     "button": {
@@ -1077,6 +1083,36 @@
       },
       "unit_pack_power_limiter": {
         "name": "Motivo da limitação de potência"
+      },
+      "unit_pack_alert_count": {
+        "name": "Alertas"
+      },
+      "pack_alert_count": {
+        "name": "{pack} Alertas"
+      },
+      "unit_pack_alert_level": {
+        "name": "Nível de alerta",
+        "state": {
+          "ok": "OK",
+          "notice": "Aviso",
+          "warning": "Advertência",
+          "fault": "Falha"
+        }
+      },
+      "pack_alert_level": {
+        "name": "{pack} Nível de alerta",
+        "state": {
+          "ok": "OK",
+          "notice": "Aviso",
+          "warning": "Advertência",
+          "fault": "Falha"
+        }
+      },
+      "unit_pack_active_alerts": {
+        "name": "Alertas ativos"
+      },
+      "pack_active_alerts": {
+        "name": "{pack} Alertas ativos"
       }
     },
     "switch": {
@@ -1093,6 +1129,28 @@
     "event": {
       "alert": {
         "name": "Alerta",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Disparado",
+              "cleared": "Resolvido"
+            }
+          }
+        }
+      },
+      "unit_pack_alert": {
+        "name": "Alerta",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Disparado",
+              "cleared": "Resolvido"
+            }
+          }
+        }
+      },
+      "pack_alert": {
+        "name": "{pack} Alerta",
         "state_attributes": {
           "event_type": {
             "state": {

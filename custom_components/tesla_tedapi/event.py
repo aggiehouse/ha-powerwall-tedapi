@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 from homeassistant.components.event import EventEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 
-from .alerts import SEVERITY_STATUS
+from .alerts import SEVERITY_STATUS, describe
 from .const import CONF_STATUS_EVENTS
 from .coordinator import TedapiConfigEntry, TedapiCoordinator
-from .entity import AddConfigEntryEntitiesCallback, TedapiEntity
+from .entity import AddConfigEntryEntitiesCallback, TedapiEntity, unit_device
 
 # Coordinator-based: no limit on parallel updates.
 PARALLEL_UPDATES = 0
@@ -19,7 +20,19 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     if entry.runtime_data.coordinator.gateway_readings:  # alerts come from the gateway only
-        async_add_entities([AlertEvent(entry.runtime_data.coordinator)])
+        coordinator = entry.runtime_data.coordinator
+        async_add_entities([AlertEvent(coordinator)])
+        known: set[str] = set()
+
+        @callback
+        def add_pack_events() -> None:
+            for serial, pack in ((coordinator.data or {}).get("packs") or {}).items():
+                if serial not in known and str(pack.get("part_number", "")).startswith("3012170-"):
+                    known.add(serial)
+                    async_add_entities([PackAlertEvent(coordinator, serial, pack["name"])])
+
+        add_pack_events()
+        entry.async_on_unload(coordinator.async_add_listener(add_pack_events))
 
 
 class AlertEvent(TedapiEntity, EventEntity):
@@ -64,4 +77,45 @@ class AlertEvent(TedapiEntity, EventEntity):
             # alerts would record the last one only (#55).
             self.async_write_ha_state()
         # Also writes availability when there was nothing to report.
+        super()._handle_coordinator_update()
+
+
+class PackAlertEvent(TedapiEntity, EventEntity):
+    """Record changes for this package even if the same code is active elsewhere."""
+
+    _attr_event_types = ["raised", "cleared"]
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: TedapiCoordinator, serial: str, name: str) -> None:
+        super().__init__(coordinator, f"pack_{serial}_alert_event", serial)
+        self._serial = serial
+        unit = unit_device(coordinator, serial)
+        self._attr_translation_key = "unit_pack_alert" if unit else "pack_alert"
+        if not unit:
+            self._attr_translation_placeholders = {"pack": name}
+        self._previous: set[str] | None = self._codes()
+
+    def _codes(self) -> set[str] | None:
+        pack = (self.data.get("packs") or {}).get(self._serial)
+        if not self.data.get("local_ok") or pack is None or not self.data.get("full_read", True):
+            return None
+        return set(pack.get("alerts") or [])
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        current = self._codes()
+        if current is not None:
+            previous = self._previous
+            self._previous = current
+            if previous is not None:
+                for kind, codes in (("raised", current - previous), ("cleared", previous - current)):
+                    for code in sorted(codes):
+                        severity, description = describe(code, self.coordinator.texts)
+                        if severity == SEVERITY_STATUS and not self.coordinator.config_entry.options.get(
+                            CONF_STATUS_EVENTS
+                        ):
+                            continue
+                        self._trigger_event(kind, {"alert": code, "severity": severity, "description": description,
+                                                   "serial": self._serial})
+                        self.async_write_ha_state()
         super()._handle_coordinator_update()

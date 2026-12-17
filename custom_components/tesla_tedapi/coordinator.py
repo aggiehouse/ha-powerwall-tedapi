@@ -519,6 +519,19 @@ def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
     }
 
 
+def _pw2_component_alerts(vitals: dict, part: str, serial: str) -> dict[str, list[str]]:
+    """Only alerts supplied by components of this Powerwall's package."""
+    if not part.startswith("3012170-"):
+        return {}
+    result = {}
+    for component in ("TETHC", "TEPINV", "TEPOD"):
+        block = vitals.get(f"{component}--{part}--{serial}")
+        alerts = block.get("alerts") if isinstance(block, dict) else None
+        if isinstance(alerts, list):
+            result[component] = sorted({name for name in alerts if isinstance(name, str) and name})
+    return result
+
+
 def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> dict[str, dict[str, Any]]:
     """Per-pack capacity, charge and temperatures from TEPOD vitals blocks,
     with the pack's role from the inventory and, for an expansion pack, the
@@ -540,6 +553,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
         parts = device_key.split("--")
         part, serial = (parts[1], parts[2]) if len(parts) >= 3 else ("", device_key)
         unit = inventory.find(serial) if inventory is not None else None
+        component_alerts = _pw2_component_alerts(vitals, part, serial)
         packs[serial] = {
             "name": _model_name(part, serial),
             "part_number": part,
@@ -561,7 +575,9 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             if isinstance(d.get("BMS_kwhDischargeTotal"), (int, float)) else None,
             "bms_cycles": count(d.get("BMS_LOG_numFullBattCycles")),
             "over_discharges": count(d.get("BMS_LOG_overDischargeCounter")),
-            "alerts": list(d.get("alerts") or []),
+            "alerts": sorted({name for names in component_alerts.values() for name in names})
+            if component_alerts else list(d.get("alerts") or []),
+            "component_alerts": component_alerts,
         }
     return packs
 
