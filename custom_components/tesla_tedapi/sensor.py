@@ -1235,7 +1235,7 @@ async def async_setup_entry(
             if f"pack_{serial}" not in known:
                 known.add(f"pack_{serial}")
                 new += of_unit(_pack_sensors(serial, pack["name"]), serial)
-                if str(pack.get("part_number", "")).startswith("3012170-"):
+                if pack.get("component_alerts"):
                     new += of_unit(_pack_alert_sensors(serial, pack["name"]), serial)
             key = f"pack_{serial}_heatsink_temperature"
             if key not in known and (pack.get("inverter_heatsink_temp") is not None or _registered(key)):

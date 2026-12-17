@@ -53,7 +53,7 @@ async def async_setup_entry(
         def add_pack_problems() -> None:
             packs = (coordinator.data or {}).get("packs") or {}
             for serial, pack in packs.items():
-                if serial not in known_packs and str(pack.get("part_number", "")).startswith("3012170-"):
+                if serial not in known_packs and pack.get("component_alerts"):
                     known_packs.add(serial)
                     async_add_entities([PackAlertProblemSensor(coordinator, serial, pack["name"])])
 

@@ -40,7 +40,8 @@ def test_pw2_alert_attribution():
 
 
 def test_empty_pw2_alerts():
-    packs = _extract_packs({"TEPOD--3012170-05-C--A": {"alerts": []}})
+    packs = _extract_packs({"TEPOD--1092170-05-J--A": {"alerts": []},
+                            "TETHC--1092170-05-J--A": {"alerts": []}})
     count, severity, _ = _pack_alert_sensors("A", "Battery")
     data = {"packs": packs, "local_ok": True}
     assert count.value_fn(data) == 0

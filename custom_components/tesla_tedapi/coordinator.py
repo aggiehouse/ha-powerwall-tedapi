@@ -521,7 +521,7 @@ def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
 
 def _pw2_component_alerts(vitals: dict, part: str, serial: str) -> dict[str, list[str]]:
     """Only alerts supplied by components of this Powerwall's package."""
-    if not part.startswith("3012170-"):
+    if not isinstance(vitals.get(f"TETHC--{part}--{serial}"), dict):
         return {}
     result = {}
     for component in ("TETHC", "TEPINV", "TEPOD"):

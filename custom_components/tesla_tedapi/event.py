@@ -27,7 +27,7 @@ async def async_setup_entry(
         @callback
         def add_pack_events() -> None:
             for serial, pack in ((coordinator.data or {}).get("packs") or {}).items():
-                if serial not in known and str(pack.get("part_number", "")).startswith("3012170-"):
+                if serial not in known and pack.get("component_alerts"):
                     known.add(serial)
                     async_add_entities([PackAlertEvent(coordinator, serial, pack["name"])])
 
