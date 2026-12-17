@@ -493,6 +493,29 @@ def _pw2_cell_temp(value: Any) -> float | None:
     return float(value)
 
 
+def _pw2_raw_fans(vitals: dict, part: str, serial: str) -> dict[str, float | None]:
+    """Read raw PW2 thermal-controller fan readings by package serial."""
+    if not part.startswith("3012170-"):
+        return {}
+    block = vitals.get(f"TETHC--{part}--{serial}")
+    if not isinstance(block, dict):
+        return {}
+    readings = {}
+    for field, signal in (
+        ("fan_duty", "THC_LOG_PW_2_0_FanDuty"),
+        ("fan_feedback", "THC_LOG_PW_2_0_FanFeedback"),
+        ("fan2_duty", "THC_LOG_PW_2_0_Fan2Duty"),
+        ("fan2_feedback", "THC_LOG_PW_2_0_Fan2Feedback"),
+        ("fan_current", "THC_LOG_PW_2_0_FanCurrent"),
+    ):
+        value = block.get(signal)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            readings[field] = None
+        else:
+            readings[field] = float(value)
+    return readings
+
+
 def _pw2_electrical(vitals: dict, part: str, serial: str) -> dict[str, Any]:
     """Read individual PW2 electrical measurements without another request."""
     if not part.startswith("3012170-"):
@@ -572,6 +595,7 @@ def _extract_packs(vitals: dict, inventory: BatteryInventory | None = None) -> d
             "inverter_heatsink_temp": _pw2_heatsink_temp(vitals, part, serial),
             "cell_temp_min": _pw2_cell_temp(d.get("POD_MinCellTemp")) if part.startswith("3012170-") else None,
             "cell_temp_max": _pw2_cell_temp(d.get("POD_MaxCellTemp")) if part.startswith("3012170-") else None,
+            **_pw2_raw_fans(vitals, part, serial),
             **_pw2_electrical(vitals, part, serial),
             "temp_min": temp(d.get("HVP_PackTempMin")),
             "shunt_temp": temp(d.get("HVP_ShuntTemperature")),

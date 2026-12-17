@@ -1030,6 +1030,36 @@
       "unit_pack_inverter_energy_throughput": {
         "name": "Lifetime inverter energy throughput"
       },
+      "pack_fan_duty": {
+        "name": "{pack} Comando do ventilador 1 (bruto)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Comando do ventilador 1 (bruto)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Retorno do ventilador 1 (bruto)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Retorno do ventilador 1 (bruto)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Comando do ventilador 2 (bruto)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Comando do ventilador 2 (bruto)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Retorno do ventilador 2 (bruto)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Retorno do ventilador 2 (bruto)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Corrente do ventilador (bruta)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Corrente do ventilador (bruta)"
+      },
       "pack_cell_temp_min": {
         "name": "{pack} temperatura mínima das células"
       },

@@ -1030,6 +1030,36 @@
       "unit_pack_inverter_energy_throughput": {
         "name": "Lifetime inverter energy throughput"
       },
+      "pack_fan_duty": {
+        "name": "{pack} Comando ventola 1 (grezzo)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Comando ventola 1 (grezzo)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Feedback ventola 1 (grezzo)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Feedback ventola 1 (grezzo)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Comando ventola 2 (grezzo)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Comando ventola 2 (grezzo)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Feedback ventola 2 (grezzo)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Feedback ventola 2 (grezzo)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Corrente ventola (grezza)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Corrente ventola (grezza)"
+      },
       "pack_cell_temp_min": {
         "name": "{pack} temperatura minima delle celle"
       },

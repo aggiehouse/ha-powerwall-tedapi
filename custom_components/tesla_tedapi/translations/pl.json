@@ -1030,6 +1030,36 @@
       "unit_pack_inverter_energy_throughput": {
         "name": "Lifetime inverter energy throughput"
       },
+      "pack_fan_duty": {
+        "name": "{pack} Sterowanie wentylatorem 1 (surowe)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Sterowanie wentylatorem 1 (surowe)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Sprzężenie zwrotne wentylatora 1 (surowe)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Sprzężenie zwrotne wentylatora 1 (surowe)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Sterowanie wentylatorem 2 (surowe)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Sterowanie wentylatorem 2 (surowe)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Sprzężenie zwrotne wentylatora 2 (surowe)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Sprzężenie zwrotne wentylatora 2 (surowe)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Prąd wentylatora (surowy)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Prąd wentylatora (surowy)"
+      },
       "pack_cell_temp_min": {
         "name": "{pack} minimalna temperatura ogniw"
       },

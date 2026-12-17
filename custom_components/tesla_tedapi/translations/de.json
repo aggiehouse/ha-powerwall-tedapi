@@ -1030,6 +1030,36 @@
       "unit_pack_inverter_energy_throughput": {
         "name": "Lifetime inverter energy throughput"
       },
+      "pack_fan_duty": {
+        "name": "{pack} Lüfter 1 Ansteuerung (roh)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Lüfter 1 Ansteuerung (roh)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Lüfter 1 Rückmeldung (roh)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Lüfter 1 Rückmeldung (roh)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Lüfter 2 Ansteuerung (roh)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Lüfter 2 Ansteuerung (roh)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Lüfter 2 Rückmeldung (roh)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Lüfter 2 Rückmeldung (roh)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Lüfterstrom (roh)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Lüfterstrom (roh)"
+      },
       "pack_cell_temp_min": {
         "name": "{pack} minimale Zelltemperatur"
       },

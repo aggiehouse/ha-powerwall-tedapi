@@ -1030,6 +1030,36 @@
       "unit_pack_inverter_energy_throughput": {
         "name": "Lifetime inverter energy throughput"
       },
+      "pack_fan_duty": {
+        "name": "{pack} Ventilator 1 aansturing (ruw)"
+      },
+      "unit_pack_fan_duty": {
+        "name": "Ventilator 1 aansturing (ruw)"
+      },
+      "pack_fan_feedback": {
+        "name": "{pack} Ventilator 1 terugkoppeling (ruw)"
+      },
+      "unit_pack_fan_feedback": {
+        "name": "Ventilator 1 terugkoppeling (ruw)"
+      },
+      "pack_fan2_duty": {
+        "name": "{pack} Ventilator 2 aansturing (ruw)"
+      },
+      "unit_pack_fan2_duty": {
+        "name": "Ventilator 2 aansturing (ruw)"
+      },
+      "pack_fan2_feedback": {
+        "name": "{pack} Ventilator 2 terugkoppeling (ruw)"
+      },
+      "unit_pack_fan2_feedback": {
+        "name": "Ventilator 2 terugkoppeling (ruw)"
+      },
+      "pack_fan_current": {
+        "name": "{pack} Ventilatorstroom (ruw)"
+      },
+      "unit_pack_fan_current": {
+        "name": "Ventilatorstroom (ruw)"
+      },
       "pack_cell_temp_min": {
         "name": "{pack} minimale celtemperatuur"
       },
