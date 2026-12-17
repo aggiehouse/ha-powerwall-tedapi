@@ -1,6 +1,11 @@
 """Per-package alert reporting uses only this battery's component codes."""
 
+from types import SimpleNamespace
+
+from custom_components.tesla_tedapi.binary_sensor import PackAlertProblemSensor
 from custom_components.tesla_tedapi.coordinator import _extract_packs
+from custom_components.tesla_tedapi.entity import TedapiEntity
+from custom_components.tesla_tedapi.event import PackAlertEvent
 from custom_components.tesla_tedapi.sensor import _pack_alert_sensors
 
 
@@ -40,3 +45,47 @@ def test_empty_pw2_alerts():
     data = {"packs": packs, "local_ok": True}
     assert count.value_fn(data) == 0
     assert severity.value_fn(data) == "ok"
+
+
+def test_individual_problem_and_events(monkeypatch):
+    from custom_components.tesla_tedapi import binary_sensor, event
+    from custom_components.tesla_tedapi.texts import ENGLISH
+
+    data = {"local_ok": True, "full_read": True, "packs": {"A": {"alerts": []}, "B": {"alerts": []}}}
+    coordinator = SimpleNamespace(data=data, texts=ENGLISH, config_entry=SimpleNamespace(options={}))
+    fired = []
+
+    def init(entity, coordinator, key, unit=None):
+        entity.coordinator = coordinator
+
+    monkeypatch.setattr(TedapiEntity, "__init__", init)
+    monkeypatch.setattr(TedapiEntity, "_handle_coordinator_update", lambda self: None)
+    monkeypatch.setattr(binary_sensor, "unit_device", lambda coordinator, serial: None)
+    monkeypatch.setattr(event, "unit_device", lambda coordinator, serial: None)
+    monkeypatch.setattr(PackAlertEvent, "async_write_ha_state", lambda self: None)
+    monkeypatch.setattr(PackAlertEvent, "_trigger_event", lambda self, kind, attrs: fired.append((kind, attrs)))
+    a = PackAlertEvent(coordinator, "A", "Battery A")
+    b = PackAlertEvent(coordinator, "B", "Battery B")
+    problem = PackAlertProblemSensor(coordinator, "A", "Battery A")
+    assert not problem.is_on
+    data["packs"]["A"]["alerts"] = ["BatteryFault", "SystemConnectedToGrid"]
+    a._handle_coordinator_update()
+    b._handle_coordinator_update()
+    assert problem.is_on
+    assert [(kind, attrs["serial"], attrs["alert"]) for kind, attrs in fired] == [("raised", "A", "BatteryFault")]
+    data["packs"]["B"]["alerts"] = ["BatteryFault"]
+    a._handle_coordinator_update()
+    b._handle_coordinator_update()
+    assert fired[-1][1]["serial"] == "B"
+    data["local_ok"] = False
+    data["packs"] = {}
+    a._handle_coordinator_update()
+    b._handle_coordinator_update()
+    assert len(fired) == 2
+    data["local_ok"] = True
+    data["packs"] = {"A": {"alerts": []}, "B": {"alerts": ["BatteryFault"]}}
+    a._handle_coordinator_update()
+    b._handle_coordinator_update()
+    assert fired[-1][0] == "cleared"
+    assert fired[-1][1]["serial"] == "A"
+    assert not problem.is_on
