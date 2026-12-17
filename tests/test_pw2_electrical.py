@@ -2,7 +2,11 @@
 import pytest
 
 from custom_components.tesla_tedapi.coordinator import _extract_packs, _pw2_electrical
-from custom_components.tesla_tedapi.sensor import _pack_electrical_sensors, _pack_inverter_energy_sensors
+from custom_components.tesla_tedapi.sensor import (
+    _pack_cell_temp_sensors,
+    _pack_electrical_sensors,
+    _pack_inverter_energy_sensors,
+)
 
 PART = "3012170-05-C"
 SERIAL = "TEST1234"
@@ -83,3 +87,31 @@ def test_invalid_lifetime_counter_does_not_mask_other_counter(bad):
     assert data["inverter_energy_charged"] is None
     assert data["inverter_energy_discharged"] == 0.254
     assert data["inverter_energy_throughput"] is None
+
+
+def test_pw2_cell_temperature_sensors_match_pod_serial():
+    vitals = {
+        f"TEPOD--{PART}--{SERIAL}": {"POD_MinCellTemp": 17.2, "POD_MaxCellTemp": 34.5},
+        f"TEPOD--{PART}--OTHER": {"POD_MinCellTemp": -10, "POD_MaxCellTemp": 60},
+    }
+    pack = _extract_packs(vitals)[SERIAL]
+    sensors = _pack_cell_temp_sensors(SERIAL, "Battery 1234")
+    assert [s.value_fn({"packs": {SERIAL: pack}}) for s in sensors] == [17.2, 34.5]
+    assert all(s.value_fn({"packs": {}}) is None for s in sensors)
+
+
+@pytest.mark.parametrize("bad", [None, True, "invalid", float("nan"), float("inf")])
+def test_cell_temperature_invalid_reading_does_not_mask_other(bad):
+    pack = _extract_packs({f"TEPOD--{PART}--{SERIAL}": {
+        "POD_MinCellTemp": bad, "POD_MaxCellTemp": 0,
+    }})[SERIAL]
+    assert pack["cell_temp_min"] is None
+    assert pack["cell_temp_max"] == 0
+
+
+def test_cell_temperature_subzero_and_other_hardware():
+    pack = _extract_packs({f"TEPOD--{PART}--{SERIAL}": {
+        "POD_MinCellTemp": -3, "POD_MaxCellTemp": 2,
+    }})[SERIAL]
+    assert pack["cell_temp_min"] == -3
+    assert _extract_packs({"TEPOD--OTHER--TEST1234": {"POD_MinCellTemp": 3}})[SERIAL]["cell_temp_min"] is None

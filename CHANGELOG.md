@@ -2,6 +2,8 @@
 
 ## 2.10.0
 
+- **Powerwall 2 cell temperatures:** restore the existing minimum and maximum cell temperature sensors from paired POD vitals. This local test build requires the matching 0.3.2 library backport.
+
 - **Powerwall 2 inverter lifetime energy:** three read-only diagnostic sensors per inverter report lifetime charged energy, discharged energy, and their combined throughput in kWh. These use the existing per-battery TEDAPI vitals and appear when the individual counters are reported; the combined sensor needs both counters. The inverter counters are distinct from the gateway's site battery energy meters.
 - **aiopytedapi 0.3.2** (was 0.2.0): readings, settings, commands, the setup wizard, the Tesla sign-in and the Owner API cloud backup now all go through it. Home Assistant installs it at the restart after the update. pypowerwall is no longer needed or used, so it no longer matters which version another integration loads. Entities, options and saved sign-ins stay as they are.
 - **Signed connection without the customer login** (#23): for a gateway that refuses the login when you don't have its customer password. Tick the box in setup or **Reconfigure**, and the key alone is used. The gateway gives its energy counters only with the login, so the lifetime and daily energy sensors, the two *(net)* battery sensors, **Grid counter check**, **Own use energy** and **Battery round-trip efficiency** aren't created; everything else works, local control included. Tested on a Powerwall 3 (readings through the integration, changing settings with the library alone); not yet on a Powerwall 2 ([Setup](docs/setup.md#which-password)).
