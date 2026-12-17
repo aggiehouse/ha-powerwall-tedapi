@@ -501,7 +501,7 @@ def _pw2_raw_fans(vitals: dict, part: str, serial: str) -> dict[str, float | Non
     if not isinstance(block, dict):
         return {}
     readings = {}
-    for field, signal in (
+    for fan_field, signal in (
         ("fan_duty", "THC_LOG_PW_2_0_FanDuty"),
         ("fan_feedback", "THC_LOG_PW_2_0_FanFeedback"),
         ("fan2_duty", "THC_LOG_PW_2_0_Fan2Duty"),
@@ -510,9 +510,9 @@ def _pw2_raw_fans(vitals: dict, part: str, serial: str) -> dict[str, float | Non
     ):
         value = block.get(signal)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-            readings[field] = None
+            readings[fan_field] = None
         else:
-            readings[field] = float(value)
+            readings[fan_field] = float(value)
     return readings
 
 
