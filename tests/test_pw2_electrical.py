@@ -87,7 +87,6 @@ def test_invalid_lifetime_counter_does_not_mask_other_counter(bad):
     assert data["inverter_energy_charged"] is None
     assert data["inverter_energy_discharged"] == 0.254
     assert data["inverter_energy_throughput"] is None
-from custom_components.tesla_tedapi.sensor import _pack_cell_temp_sensors, _pack_electrical_sensors
 
 
 def test_pw2_cell_temperature_sensors_match_pod_serial():
