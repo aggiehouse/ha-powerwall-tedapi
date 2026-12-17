@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.0+aggiehouse.1 (custom build)
+
+- Restore Powerwall 2 minimum and maximum cell temperature diagnostic sensors (opt-in).
+- Add Powerwall 2 lifetime inverter energy charged, discharged, and total throughput diagnostic sensors in kWh.
+
 ## 2.11.0
 
 - **aiopytedapi 0.4.3** (was 0.3.2): the Tesla cloud's history reads, their energy totals and the cloud relay it brings are what this release's cloud features use. Home Assistant installs it at the restart after the update.

@@ -1012,6 +1012,36 @@
       "calibration_delays_left": {
         "name": "Adiamentos de calibração restantes"
       },
+      "pack_inverter_energy_charged": {
+        "name": "{pack} lifetime inverter energy charged"
+      },
+      "unit_pack_inverter_energy_charged": {
+        "name": "Lifetime inverter energy charged"
+      },
+      "pack_inverter_energy_discharged": {
+        "name": "{pack} lifetime inverter energy discharged"
+      },
+      "unit_pack_inverter_energy_discharged": {
+        "name": "Lifetime inverter energy discharged"
+      },
+      "pack_inverter_energy_throughput": {
+        "name": "{pack} lifetime inverter energy throughput"
+      },
+      "unit_pack_inverter_energy_throughput": {
+        "name": "Lifetime inverter energy throughput"
+      },
+      "pack_cell_temp_min": {
+        "name": "{pack} temperatura mínima das células"
+      },
+      "unit_pack_cell_temp_min": {
+        "name": "Temperatura mínima das células"
+      },
+      "pack_cell_temp_max": {
+        "name": "{pack} temperatura máxima das células"
+      },
+      "unit_pack_cell_temp_max": {
+        "name": "Temperatura máxima das células"
+      },
       "pack_inverter_power": {
         "name": "{pack} potência do inversor"
       },

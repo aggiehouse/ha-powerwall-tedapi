@@ -1012,6 +1012,36 @@
       "calibration_delays_left": {
         "name": "Reports de calibration restants"
       },
+      "pack_inverter_energy_charged": {
+        "name": "{pack} lifetime inverter energy charged"
+      },
+      "unit_pack_inverter_energy_charged": {
+        "name": "Lifetime inverter energy charged"
+      },
+      "pack_inverter_energy_discharged": {
+        "name": "{pack} lifetime inverter energy discharged"
+      },
+      "unit_pack_inverter_energy_discharged": {
+        "name": "Lifetime inverter energy discharged"
+      },
+      "pack_inverter_energy_throughput": {
+        "name": "{pack} lifetime inverter energy throughput"
+      },
+      "unit_pack_inverter_energy_throughput": {
+        "name": "Lifetime inverter energy throughput"
+      },
+      "pack_cell_temp_min": {
+        "name": "{pack} température minimale des cellules"
+      },
+      "unit_pack_cell_temp_min": {
+        "name": "Température minimale des cellules"
+      },
+      "pack_cell_temp_max": {
+        "name": "{pack} température maximale des cellules"
+      },
+      "unit_pack_cell_temp_max": {
+        "name": "Température maximale des cellules"
+      },
       "pack_inverter_power": {
         "name": "{pack} puissance de l’onduleur"
       },

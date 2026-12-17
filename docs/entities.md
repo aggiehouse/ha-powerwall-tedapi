@@ -78,6 +78,8 @@ One set per Powerwall and expansion pack, named after the pack (*Powerwall 3*, *
 | *Pack* readings 🩺 | `sensor.powerwall_tedapi_powerwall_3_2_readings` | | Follower Powerwall 3s and their expansion packs only: *Read* or *Not read*. A follower is listed from the gateway's configuration, so it has its name, and its device with One device per Powerwall, before it's first read. Attributes: `role`, `part_number`. |
 | *Pack* temperature 🩺 | `sensor.powerwall_tedapi_powerwall_3_temperature` | °C | Powerwall 3: the hottest cell reading. Powerwall 2: its thermal controller's reading. Attributes: `temp_min`, `shunt_temp`, `serial`. |
 | *Pack* inverter heatsink temperature 🩺 | `sensor.powerwall_tedapi_battery_1234_inverter_heatsink_temperature` | °C | Powerwall 2: its inverter's heatsink, created once the gateway reports it. |
+| *Pack* minimum cell temperature 🩺 | `sensor.powerwall_tedapi_battery_1234_minimum_cell_temperature` | °C | Powerwall 2 only, local TEDAPI: the coldest cell in its paired POD module. Created when reported, disabled by default. |
+| *Pack* maximum cell temperature 🩺 | `sensor.powerwall_tedapi_battery_1234_maximum_cell_temperature` | °C | Powerwall 2 only, local TEDAPI: the hottest cell in its paired POD module. Created when reported, disabled by default. |
 | *Pack* health 🩺 | `sensor.powerwall_tedapi_powerwall_3_health` | % | Capacity ÷ 13.5 kWh. Attributes: `nominal_kwh`, `warranty_kwh`. |
 | *Pack* lifetime discharge 🩺 | `sensor.powerwall_tedapi_powerwall_3_lifetime_discharge` | kWh | Powerwall 3. |
 | *Pack* cycles 🩺 | `sensor.powerwall_tedapi_powerwall_3_cycles` | | Powerwall 3. Equivalent full cycles: lifetime discharge ÷ 13.5 kWh. Attributes: `bms_full_cycles` and `over_discharges` (the battery's own counters). |
@@ -96,6 +98,8 @@ One set per Powerwall 2, when the gateway reports the corresponding values. Thes
 | Nominal inverter power | W | Internal reported nominal power, not a continuous output rating. |
 | Available charging / discharging power | W | Internal pack power limits, not necessarily permitted continuous AC power. |
 | Power limiting reason | — | Raw inverter power-limiter state. |
+| Lifetime inverter energy charged / discharged | kWh | Powerwall 2 inverter counters reported in Wh, converted to kWh. Separate from the gateway's aggregate battery meters. |
+| Lifetime inverter energy throughput | kWh | Sum of the individual inverter's charged and discharged lifetime counters; shown only when both counters are available. |
 
 ## Energy
 
