@@ -39,7 +39,7 @@
     "aiopytedapi"
   ],
   "requirements": [
-    "aiopytedapi[cloud] @ https://github.com/aggiehouse/aiopytedapi/archive/e93c91fda2a3ad53d1eef257868926764ad67e1c.tar.gz"
+    "aiopytedapi[cloud] @ https://github.com/aggiehouse/aiopytedapi/archive/45518033fc99efb10fb6b17d5c5c915861d3f9d7.tar.gz"
   ],
-  "version": "2.11.0+aggiehouse.2"
+  "version": "2.11.0+aggiehouse.3"
 }

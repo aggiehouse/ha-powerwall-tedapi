@@ -517,6 +517,12 @@
       },
       "cellular_internet": {
         "name": "Internet via cellulare"
+      },
+      "pack_alert_problem": {
+        "name": "{pack} Problema"
+      },
+      "unit_pack_alert_problem": {
+        "name": "Problema"
       }
     },
     "button": {
@@ -1137,6 +1143,36 @@
       },
       "unit_pack_power_limiter": {
         "name": "Motivo della limitazione di potenza"
+      },
+      "pack_alert_count": {
+        "name": "{pack} Avvisi"
+      },
+      "unit_pack_alert_count": {
+        "name": "Avvisi"
+      },
+      "pack_alert_level": {
+        "name": "{pack} Livello di avviso",
+        "state": {
+          "ok": "OK",
+          "notice": "Notifica",
+          "warning": "Avvertenza",
+          "fault": "Guasto"
+        }
+      },
+      "unit_pack_alert_level": {
+        "name": "Livello di avviso",
+        "state": {
+          "ok": "OK",
+          "notice": "Notifica",
+          "warning": "Avvertenza",
+          "fault": "Guasto"
+        }
+      },
+      "pack_active_alerts": {
+        "name": "{pack} Avvisi attivi"
+      },
+      "unit_pack_active_alerts": {
+        "name": "Avvisi attivi"
       }
     },
     "switch": {
@@ -1152,6 +1188,28 @@
     },
     "event": {
       "alert": {
+        "name": "Avviso",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Attivato",
+              "cleared": "Risolto"
+            }
+          }
+        }
+      },
+      "pack_alert": {
+        "name": "{pack} Avviso",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Attivato",
+              "cleared": "Risolto"
+            }
+          }
+        }
+      },
+      "unit_pack_alert": {
         "name": "Avviso",
         "state_attributes": {
           "event_type": {

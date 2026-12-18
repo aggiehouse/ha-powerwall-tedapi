@@ -7,11 +7,11 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 
-from .alerts import describe
+from .alerts import describe, level
 from .cloud import shown_grid_status
 from .coordinator import TedapiConfigEntry, TedapiCoordinator
 from .dispatch import DispatchSession
-from .entity import AddConfigEntryEntitiesCallback, TedapiCloudEntity, TedapiEntity, add_when_reported
+from .entity import AddConfigEntryEntitiesCallback, TedapiCloudEntity, TedapiEntity, add_when_reported, unit_device
 from .off_grid import OffGridSession
 
 # Coordinator-based: no limit on parallel updates.
@@ -45,6 +45,20 @@ async def async_setup_entry(
         known.update(found)
         if found:
             async_add_entities(InternetSensor(coordinator, name) for name in found)
+
+    if coordinator.gateway_readings:
+        known_packs: set[str] = set()
+
+        @callback
+        def add_pack_problems() -> None:
+            packs = (coordinator.data or {}).get("packs") or {}
+            for serial, pack in packs.items():
+                if serial not in known_packs and pack.get("component_alerts"):
+                    known_packs.add(serial)
+                    async_add_entities([PackAlertProblemSensor(coordinator, serial, pack["name"])])
+
+        add_pack_problems()
+        entry.async_on_unload(coordinator.async_add_listener(add_pack_problems))
 
     add_interfaces()
     entry.async_on_unload(coordinator.async_add_listener(add_interfaces))
@@ -135,6 +149,30 @@ class AlertProblemSensor(TedapiEntity, BinarySensorEntity):
             ],
             "minutes_before_problem": int(self.coordinator.problem_after.total_seconds() // 60),
         }
+
+
+class PackAlertProblemSensor(TedapiEntity, BinarySensorEntity):
+    """Immediate warning or fault in one Powerwall, not the site-wide delayed problem."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: TedapiCoordinator, serial: str, name: str) -> None:
+        super().__init__(coordinator, f"pack_{serial}_alert_problem", serial)
+        self._serial = serial
+        unit = unit_device(coordinator, serial)
+        self._attr_translation_key = "unit_pack_alert_problem" if unit else "pack_alert_problem"
+        if not unit:
+            self._attr_translation_placeholders = {"pack": name}
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.data.get("local_ok")) and self._serial in (self.data.get("packs") or {})
+
+    @property
+    def is_on(self) -> bool:
+        codes = (self.data.get("packs") or {}).get(self._serial, {}).get("alerts") or []
+        return level(codes) in ("warning", "fault")
 
 
 class BatteryCalibratingSensor(TedapiEntity, BinarySensorEntity):

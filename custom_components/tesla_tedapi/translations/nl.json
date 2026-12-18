@@ -517,6 +517,12 @@
       },
       "cellular_internet": {
         "name": "Internet via mobiel"
+      },
+      "pack_alert_problem": {
+        "name": "{pack} Probleem"
+      },
+      "unit_pack_alert_problem": {
+        "name": "Probleem"
       }
     },
     "button": {
@@ -1137,6 +1143,36 @@
       },
       "unit_pack_power_limiter": {
         "name": "Reden vermogensbegrenzing"
+      },
+      "pack_alert_count": {
+        "name": "{pack} Waarschuwingen"
+      },
+      "unit_pack_alert_count": {
+        "name": "Waarschuwingen"
+      },
+      "pack_alert_level": {
+        "name": "{pack} Waarschuwingsniveau",
+        "state": {
+          "ok": "OK",
+          "notice": "Mededeling",
+          "warning": "Waarschuwing",
+          "fault": "Storing"
+        }
+      },
+      "unit_pack_alert_level": {
+        "name": "Waarschuwingsniveau",
+        "state": {
+          "ok": "OK",
+          "notice": "Mededeling",
+          "warning": "Waarschuwing",
+          "fault": "Storing"
+        }
+      },
+      "pack_active_alerts": {
+        "name": "{pack} Actieve waarschuwingen"
+      },
+      "unit_pack_active_alerts": {
+        "name": "Actieve waarschuwingen"
       }
     },
     "switch": {
@@ -1152,6 +1188,28 @@
     },
     "event": {
       "alert": {
+        "name": "Waarschuwing",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Gestart",
+              "cleared": "Opgeheven"
+            }
+          }
+        }
+      },
+      "pack_alert": {
+        "name": "{pack} Waarschuwing",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Gestart",
+              "cleared": "Opgeheven"
+            }
+          }
+        }
+      },
+      "unit_pack_alert": {
         "name": "Waarschuwing",
         "state_attributes": {
           "event_type": {

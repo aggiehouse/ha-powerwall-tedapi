@@ -31,7 +31,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from . import phases
-from .alerts import LEVELS
+from .alerts import LEVELS, level, summary
 from .cloud import CLOUD_ENERGY_EXTRAS, ENERGY_KEYS, LIVE_READINGS, shown_grid_status
 from .const import CONNECTION_PATHS, DOMAIN, PATH_CLOUD, PATH_NONE
 from .coordinator import ENERGY_COUNTERS, TedapiConfigEntry, TedapiCoordinator
@@ -999,6 +999,35 @@ def _pack_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]
     ]
 
 
+def _pack_alert_sensors(serial: str, name: str) -> list[TedapiSensorEntityDescription]:
+    """Individual Powerwall 2 codes, severity and summary."""
+    def codes(data: dict[str, Any]) -> list[str] | None:
+        return _pack(data, serial).get("alerts") if data.get("local_ok") else None
+
+    def attrs(data: dict[str, Any]) -> dict[str, Any]:
+        return {"alerts": codes(data) or [], "components": _pack(data, serial).get("component_alerts") or {}}
+
+    return [
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_alert_count", translation_key="pack_alert_count",
+            translation_placeholders={"pack": name}, entity_category=EntityCategory.DIAGNOSTIC,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=lambda d: len(codes(d)) if codes(d) is not None else None, attrs_fn=attrs,
+        ),
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_alert_level", translation_key="pack_alert_level",
+            translation_placeholders={"pack": name}, entity_category=EntityCategory.DIAGNOSTIC,
+            device_class=SensorDeviceClass.ENUM, options=list(LEVELS),
+            value_fn=lambda d: level(codes(d)) if codes(d) is not None else None,
+        ),
+        TedapiSensorEntityDescription(
+            key=f"pack_{serial}_active_alerts", translation_key="pack_active_alerts",
+            translation_placeholders={"pack": name}, entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda d: summary(codes(d)) if codes(d) is not None else None, attrs_fn=attrs,
+        ),
+    ]
+
+
 def _pack_heatsink_sensor(serial: str, name: str) -> TedapiSensorEntityDescription:
     return TedapiSensorEntityDescription(
         key=f"pack_{serial}_heatsink_temperature",
@@ -1261,6 +1290,8 @@ async def async_setup_entry(
             if f"pack_{serial}" not in known:
                 known.add(f"pack_{serial}")
                 new += of_unit(_pack_sensors(serial, pack["name"]), serial)
+                if pack.get("component_alerts"):
+                    new += of_unit(_pack_alert_sensors(serial, pack["name"]), serial)
             key = f"pack_{serial}_heatsink_temperature"
             if key not in known and (pack.get("inverter_heatsink_temp") is not None or _registered(key)):
                 known.add(key)

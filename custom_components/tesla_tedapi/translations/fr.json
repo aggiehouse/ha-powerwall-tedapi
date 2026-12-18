@@ -517,6 +517,12 @@
       },
       "cellular_internet": {
         "name": "Internet cellulaire"
+      },
+      "pack_alert_problem": {
+        "name": "{pack} Problème"
+      },
+      "unit_pack_alert_problem": {
+        "name": "Problème"
       }
     },
     "button": {
@@ -1137,6 +1143,36 @@
       },
       "unit_pack_power_limiter": {
         "name": "Motif de limitation de puissance"
+      },
+      "pack_alert_count": {
+        "name": "{pack} Alertes"
+      },
+      "unit_pack_alert_count": {
+        "name": "Alertes"
+      },
+      "pack_alert_level": {
+        "name": "{pack} Niveau d'alerte",
+        "state": {
+          "ok": "OK",
+          "notice": "Avis",
+          "warning": "Avertissement",
+          "fault": "Défaut"
+        }
+      },
+      "unit_pack_alert_level": {
+        "name": "Niveau d'alerte",
+        "state": {
+          "ok": "OK",
+          "notice": "Avis",
+          "warning": "Avertissement",
+          "fault": "Défaut"
+        }
+      },
+      "pack_active_alerts": {
+        "name": "{pack} Alertes actives"
+      },
+      "unit_pack_active_alerts": {
+        "name": "Alertes actives"
       }
     },
     "switch": {
@@ -1152,6 +1188,28 @@
     },
     "event": {
       "alert": {
+        "name": "Alerte",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Déclenchée",
+              "cleared": "Terminée"
+            }
+          }
+        }
+      },
+      "pack_alert": {
+        "name": "{pack} Alerte",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "raised": "Déclenchée",
+              "cleared": "Terminée"
+            }
+          }
+        }
+      },
+      "unit_pack_alert": {
         "name": "Alerte",
         "state_attributes": {
           "event_type": {
