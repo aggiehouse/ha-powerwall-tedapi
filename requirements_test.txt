@@ -1,3 +1,3 @@
 pytest-homeassistant-custom-component
-aiopytedapi[cloud] @ https://github.com/aggiehouse/aiopytedapi/archive/91c0cc65741d1babba40747b7e51eeacea0c01b0.tar.gz
+aiopytedapi[cloud] @ https://github.com/aggiehouse/aiopytedapi/archive/745047d7bd2069c8261710f68ad8988c566e02cf.tar.gz
 ruff
