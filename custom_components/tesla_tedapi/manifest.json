@@ -41,5 +41,5 @@
   "requirements": [
     "aiopytedapi[cloud] @ https://github.com/aggiehouse/aiopytedapi/archive/745047d7bd2069c8261710f68ad8988c566e02cf.tar.gz"
   ],
-  "version": "2.11.0+aggiehouse.3"
+  "version": "2.11.0+aggiehouse.4"
 }

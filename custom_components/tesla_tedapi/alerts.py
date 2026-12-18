@@ -33,6 +33,8 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "SystemConnectedToGrid": (SEVERITY_STATUS, "Connected to the grid"),
     "FWUpdateSucceeded": (SEVERITY_STATUS, "The last firmware update installed successfully"),
     "BAGGR_a007_EndOfCharge": (SEVERITY_STATUS, "Battery is full"),
+    # PW2 end-of-charge, observed on all five fully charged batteries; not a fault.
+    "POD_w110_SW_EOC": (SEVERITY_STATUS, "Battery fully charged"),
     "BackfeedLimited": (SEVERITY_STATUS, "Export to the grid is being limited (export setting or export limit)"),
     # Listed while grid charging is on, not while it is off (one Powerwall 3,
     # three weeks of history; 2.1.0 to 2.9.1 said the opposite). Not always
@@ -174,6 +176,7 @@ CATALOGUE: dict[str, tuple[str, str]] = {
 # Short labels for the "Active alerts" sensor; codes not listed use their
 # description (or raw name).
 SHORT: dict[str, str] = {
+    "POD_w110_SW_EOC": "Battery fully charged",
     "FWUpdateSucceeded": "Firmware update succeeded",
     "BackfeedLimited": "Export limited",
     "ChargeOnlyFromSolarOverride": "Grid charging allowed",

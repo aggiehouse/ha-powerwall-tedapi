@@ -1885,7 +1885,8 @@
         "pws_a022_afcifaultdata2": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
         "pws_a023_afcifaultdata3": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
         "pws_a026_afcifaultdata6": "Dane szczegółowe detektora łuku elektrycznego Powerwalla (widoczne razem z innymi alertami łuku elektrycznego)",
-        "pws_a010_afcifault": "Detektor łuku elektrycznego Powerwalla zgłosił usterkę"
+        "pws_a010_afcifault": "Detektor łuku elektrycznego Powerwalla zgłosił usterkę",
+        "pod_w110_sw_eoc": "Bateria jest pełna"
       }
     },
     "alert_short": {
@@ -1943,7 +1944,8 @@
         "pws_a022_afcifaultdata2": "Dane łuku elektrycznego 2",
         "pws_a023_afcifaultdata3": "Dane łuku elektrycznego 3",
         "pws_a026_afcifaultdata6": "Dane łuku elektrycznego 6",
-        "pws_a010_afcifault": "Usterka detektora łuku"
+        "pws_a010_afcifault": "Usterka detektora łuku",
+        "pod_w110_sw_eoc": "Bateria jest pełna"
       }
     },
     "logbook": {
