@@ -1825,7 +1825,8 @@
         "pws_a022_afcifaultdata2": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
         "pws_a023_afcifaultdata3": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
         "pws_a026_afcifaultdata6": "Detail data from the Powerwall's arc-fault detector (seen together with other arc-fault alerts)",
-        "pws_a010_afcifault": "The Powerwall's arc-fault detector reported a fault"
+        "pws_a010_afcifault": "The Powerwall's arc-fault detector reported a fault",
+        "pod_w110_sw_eoc": "Battery fully charged"
       }
     },
     "alert_short": {
@@ -1883,7 +1884,8 @@
         "pws_a022_afcifaultdata2": "Arc-fault data 2",
         "pws_a023_afcifaultdata3": "Arc-fault data 3",
         "pws_a026_afcifaultdata6": "Arc-fault data 6",
-        "pws_a010_afcifault": "Arc-fault detector fault"
+        "pws_a010_afcifault": "Arc-fault detector fault",
+        "pod_w110_sw_eoc": "Battery fully charged"
       }
     },
     "logbook": {
